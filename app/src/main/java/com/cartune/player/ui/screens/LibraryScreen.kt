@@ -78,6 +78,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.cartune.player.BuildConfig
 import com.cartune.player.cast.CastUiState
 import com.cartune.player.data.model.EqualizerState
 import com.cartune.player.data.model.MusicFolder
@@ -208,8 +209,13 @@ fun LibraryScreen(
                 title = {
                     Column {
                         Text("VibeCast Player", fontWeight = FontWeight.Bold)
+                        val versionTag = "v${BuildConfig.VERSION_NAME}"
                         Text(
-                            text = if (equalizerState.enabled) "EQ: ${equalizerState.activePresetName}" else "Local • Auto • Cast",
+                            text = if (equalizerState.enabled) {
+                                "$versionTag • EQ: ${equalizerState.activePresetName}"
+                            } else {
+                                "$versionTag • Local • Auto • Cast"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (equalizerState.enabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
