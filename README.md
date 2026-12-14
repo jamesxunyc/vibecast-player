@@ -10,7 +10,7 @@
 - **Custom 10-Band DSP Equalizer**
   - Built-in ExoPlayer `AudioProcessor` using biquad filters across 10 bands (`31 Hz` – `16 kHz`) with preamp gain, built-in presets, and saved custom presets.
 - **Android Auto Support**
-  - `MediaLibraryService` browse tree (`Library`, `Folders`, `Playlists`, `Equalizer`), custom Shuffle (leftmost when Repeat All is active), Repeat Off/All/One, Like button, and labeled EQ preset icons/metadata.
+  - `MediaLibraryService` browse tree (`Library`, `Folders`, `Playlists`, `Equalizer`), ordered playback controls (Repeat Off/All/One, EQ Selector, Like, Shuffle), and labeled EQ preset icons/metadata.
 - **Chromecast / Google Cast**
   - Local HTTP range server (`LocalCastHttpServer`) streaming local audio tracks via Media3 Cast (`CastPlayer`).
 

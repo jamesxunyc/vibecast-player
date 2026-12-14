@@ -69,10 +69,30 @@ class AutoUiMappingTest {
     }
 
     @Test
-    fun shuffleButtonVisibilityAndIconsFollowRepeatAllAndState() {
-        assertFalse(AutoIconResolver.shouldShowShuffleButton(Player.REPEAT_MODE_OFF))
-        assertFalse(AutoIconResolver.shouldShowShuffleButton(Player.REPEAT_MODE_ONE))
-        assertTrue(AutoIconResolver.shouldShowShuffleButton(Player.REPEAT_MODE_ALL))
+    fun autoButtonOrderAlwaysPlacesRepeatEqLikeFirstAndShuffleFourth() {
+        val expectedFullOrder = listOf(
+            PlaybackService.ACTION_CYCLE_REPEAT,
+            PlaybackService.ACTION_CYCLE_EQ,
+            PlaybackService.ACTION_TOGGLE_LIKE,
+            PlaybackService.ACTION_TOGGLE_SHUFFLE
+        )
+        val expectedCompactTop3 = listOf(
+            PlaybackService.ACTION_CYCLE_REPEAT,
+            PlaybackService.ACTION_CYCLE_EQ,
+            PlaybackService.ACTION_TOGGLE_LIKE
+        )
+
+        listOf(
+            Player.REPEAT_MODE_OFF,
+            Player.REPEAT_MODE_ALL,
+            Player.REPEAT_MODE_ONE
+        ).forEach { repeatMode ->
+            assertTrue(AutoIconResolver.shouldShowShuffleButton(repeatMode))
+            val ordered = AutoIconResolver.orderedActionIds(repeatMode)
+            assertEquals(expectedFullOrder, ordered)
+            assertEquals(expectedCompactTop3, ordered.take(3))
+            assertFalse(ordered.take(3).contains(PlaybackService.ACTION_TOGGLE_SHUFFLE))
+        }
 
         val shuffleOn = AutoIconResolver.shuffleIconRes(true)
         val shuffleOff = AutoIconResolver.shuffleIconRes(false)
@@ -85,32 +105,6 @@ class AutoUiMappingTest {
         assertEquals(R.drawable.ic_like_on, likeOn)
         assertEquals(R.drawable.ic_like_off, likeOff)
         assertNotEquals(likeOn, likeOff)
-
-        assertEquals(
-            listOf(
-                PlaybackService.ACTION_TOGGLE_SHUFFLE,
-                PlaybackService.ACTION_CYCLE_REPEAT,
-                PlaybackService.ACTION_CYCLE_EQ,
-                PlaybackService.ACTION_TOGGLE_LIKE
-            ),
-            AutoIconResolver.orderedActionIds(Player.REPEAT_MODE_ALL)
-        )
-        assertEquals(
-            listOf(
-                PlaybackService.ACTION_CYCLE_REPEAT,
-                PlaybackService.ACTION_CYCLE_EQ,
-                PlaybackService.ACTION_TOGGLE_LIKE
-            ),
-            AutoIconResolver.orderedActionIds(Player.REPEAT_MODE_OFF)
-        )
-        assertEquals(
-            listOf(
-                PlaybackService.ACTION_CYCLE_REPEAT,
-                PlaybackService.ACTION_CYCLE_EQ,
-                PlaybackService.ACTION_TOGGLE_LIKE
-            ),
-            AutoIconResolver.orderedActionIds(Player.REPEAT_MODE_ONE)
-        )
     }
 
     @Test

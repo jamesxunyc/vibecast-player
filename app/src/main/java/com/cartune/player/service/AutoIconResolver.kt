@@ -24,19 +24,19 @@ object AutoIconResolver {
         }
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun shouldShowShuffleButton(repeatMode: Int): Boolean {
-        return repeatMode == Player.REPEAT_MODE_ALL
+        return true
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun orderedActionIds(repeatMode: Int): List<String> {
-        return buildList {
-            if (shouldShowShuffleButton(repeatMode)) {
-                add(PlaybackService.ACTION_TOGGLE_SHUFFLE)
-            }
-            add(PlaybackService.ACTION_CYCLE_REPEAT)
-            add(PlaybackService.ACTION_CYCLE_EQ)
-            add(PlaybackService.ACTION_TOGGLE_LIKE)
-        }
+        return listOf(
+            PlaybackService.ACTION_CYCLE_REPEAT,
+            PlaybackService.ACTION_CYCLE_EQ,
+            PlaybackService.ACTION_TOGGLE_LIKE,
+            PlaybackService.ACTION_TOGGLE_SHUFFLE
+        )
     }
 
     @DrawableRes
