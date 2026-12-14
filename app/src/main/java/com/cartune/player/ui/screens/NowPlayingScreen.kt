@@ -1,6 +1,8 @@
 package com.cartune.player.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -47,19 +51,28 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import com.cartune.player.audio.AudioBeatAnalyzer
 import com.cartune.player.cast.CastUiState
+import com.cartune.player.data.model.DiscoIntensity
+import com.cartune.player.data.model.DiscoState
 import com.cartune.player.data.model.EqualizerState
+import com.cartune.player.disco.DiscoCanvasDrawer
 import com.cartune.player.ui.PlaybackUiState
 import com.cartune.player.ui.components.AlbumArtImage
 import com.cartune.player.ui.components.CastRouteButton
@@ -71,11 +84,16 @@ import com.cartune.player.ui.components.formatDuration
 fun NowPlayingScreen(
     playbackState: PlaybackUiState,
     equalizerState: EqualizerState,
+    discoState: DiscoState,
+    audioBeatAnalyzer: AudioBeatAnalyzer,
     castState: CastUiState,
     isCurrentSongLiked: Boolean,
     onToggleFavorite: (Long) -> Unit,
     onBack: () -> Unit,
     onOpenEqualizer: () -> Unit,
+    onToggleDisco: () -> Unit,
+    onCycleDiscoStyle: () -> Unit,
+    onToggleDiscoIntensity: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onSkipNext: () -> Unit,
@@ -142,14 +160,101 @@ fun NowPlayingScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            AlbumArtImage(
-                uri = song?.albumArtUri,
-                size = 280.dp,
-                cornerRadius = 22.dp,
+            val showLiveDisco = discoState.enabled && playbackState.isPlaying
+            val discoDrawer = remember { DiscoCanvasDrawer() }
+            var frameTimeSec by remember { mutableFloatStateOf(0f) }
+            var frameNowMs by remember { mutableLongStateOf(0L) }
+
+            LaunchedEffect(showLiveDisco) {
+                if (showLiveDisco) {
+                    val startNs = System.nanoTime()
+                    while (true) {
+                        withFrameNanos { nowNs ->
+                            frameTimeSec = (nowNs - startNs) / 1_000_000_000f
+                            frameNowMs = System.currentTimeMillis()
+                        }
+                    }
+                }
+            }
+
+            if (showLiveDisco) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.78f)
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(22.dp))
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val raw = audioBeatAnalyzer.snapshot()
+                        val useSynthetic = castState.isConnected || (frameNowMs - raw.timestampMs > 500L)
+                        val energy = if (useSynthetic) {
+                            AudioBeatAnalyzer.syntheticSnapshot(
+                                nowMs = frameNowMs,
+                                isParty = discoState.intensity == DiscoIntensity.PARTY
+                            )
+                        } else {
+                            raw
+                        }
+                        discoDrawer.drawFrame(
+                            canvas = drawContext.canvas.nativeCanvas,
+                            width = size.width.toInt(),
+                            height = size.height.toInt(),
+                            timeSec = frameTimeSec,
+                            energy = energy,
+                            state = discoState,
+                            isPlaying = true
+                        )
+                    }
+                }
+            } else {
+                AlbumArtImage(
+                    uri = song?.albumArtUri,
+                    size = 280.dp,
+                    cornerRadius = 22.dp,
+                    modifier = Modifier
+                        .fillMaxWidth(0.78f)
+                        .aspectRatio(1f)
+                )
+            }
+
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth(0.78f)
-                    .aspectRatio(1f)
-            )
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AssistChip(
+                    onClick = onToggleDisco,
+                    label = {
+                        Text(if (discoState.enabled) "Disco: On" else "Disco: Off")
+                    },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        leadingIconContentColor = if (discoState.enabled) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                )
+                if (discoState.enabled) {
+                    AssistChip(
+                        onClick = onCycleDiscoStyle,
+                        label = { Text(discoState.style.displayName) }
+                    )
+                    AssistChip(
+                        onClick = onToggleDiscoIntensity,
+                        label = { Text(discoState.intensity.displayName) }
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -60,6 +60,8 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.mediarouter)
     implementation(libs.play.services.cast.framework)
+    implementation(libs.androidx.car.app)
+    implementation(libs.androidx.car.app.projected)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

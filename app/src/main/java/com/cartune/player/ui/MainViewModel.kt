@@ -10,7 +10,10 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.cartune.player.CarTuneApplication
+import com.cartune.player.audio.AudioBeatAnalyzer
 import com.cartune.player.cast.CastUiState
+import com.cartune.player.data.model.DiscoState
+import com.cartune.player.data.model.DiscoStyle
 import com.cartune.player.data.model.EqualizerState
 import com.cartune.player.data.model.MusicFolder
 import com.cartune.player.data.model.Playlist
@@ -50,6 +53,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val playlistRepository = container.playlistRepository
     private val favoriteRepository = container.favoriteRepository
     private val equalizerRepository = container.equalizerRepository
+    private val discoRepository = container.discoRepository
     private val fileOperationsManager = container.fileOperationsManager
 
     val visibleSongs: StateFlow<List<Song>> = localMusicRepository.visibleSongs
@@ -59,6 +63,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val favoriteSongIds: StateFlow<Set<Long>> = favoriteRepository.favoriteSongIds
     val favoriteSongIdsOrdered: StateFlow<List<Long>> = favoriteRepository.favoriteSongIdsOrdered
     val equalizerState: StateFlow<EqualizerState> = equalizerRepository.state
+    val discoState: StateFlow<DiscoState> = discoRepository.state
+    val audioBeatAnalyzer: AudioBeatAnalyzer = container.audioBeatAnalyzer
     val castState: StateFlow<CastUiState> = container.castManager.castState
     val isScanning: StateFlow<Boolean> = localMusicRepository.isScanning
 
@@ -421,6 +427,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun resetEqFlat() = equalizerRepository.resetFlat()
     fun saveCustomEqPreset(name: String) = equalizerRepository.saveCustomPreset(name)
     fun deleteCustomEqPreset(id: String) = equalizerRepository.deleteCustomPreset(id)
+
+    fun toggleDiscoEnabled() = discoRepository.toggleEnabled()
+    fun setDiscoStyle(style: DiscoStyle) = discoRepository.setStyle(style)
+    fun cycleDiscoStyle() = discoRepository.cycleStyle()
+    fun toggleDiscoIntensity() = discoRepository.toggleIntensity()
 
     override fun onCleared() {
         controller?.removeListener(playerListener)

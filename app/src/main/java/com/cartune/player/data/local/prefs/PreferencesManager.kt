@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.media3.common.Player
 import com.cartune.player.audio.EqualizerBands
+import com.cartune.player.data.model.DiscoIntensity
+import com.cartune.player.data.model.DiscoStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -28,6 +30,12 @@ data class PlaybackPrefsSnapshot(
     val shuffleEnabled: Boolean
 )
 
+data class DiscoPrefsSnapshot(
+    val enabled: Boolean,
+    val styleId: String,
+    val intensityId: String
+)
+
 class PreferencesManager(private val context: Context) {
 
     private object Keys {
@@ -37,6 +45,9 @@ class PreferencesManager(private val context: Context) {
         val CUSTOM_BAND_GAINS_CSV = stringPreferencesKey("custom_band_gains_csv")
         val REPEAT_MODE = intPreferencesKey("repeat_mode")
         val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
+        val DISCO_ENABLED = booleanPreferencesKey("disco_enabled")
+        val DISCO_STYLE_ID = stringPreferencesKey("disco_style_id")
+        val DISCO_INTENSITY_ID = stringPreferencesKey("disco_intensity_id")
     }
 
     val eqPrefs: Flow<EqPrefsSnapshot> = context.dataStore.data.map { prefs ->
@@ -52,6 +63,14 @@ class PreferencesManager(private val context: Context) {
         PlaybackPrefsSnapshot(
             repeatMode = prefs[Keys.REPEAT_MODE] ?: Player.REPEAT_MODE_OFF,
             shuffleEnabled = prefs[Keys.SHUFFLE_ENABLED] ?: false
+        )
+    }
+
+    val discoPrefs: Flow<DiscoPrefsSnapshot> = context.dataStore.data.map { prefs ->
+        DiscoPrefsSnapshot(
+            enabled = prefs[Keys.DISCO_ENABLED] ?: false,
+            styleId = prefs[Keys.DISCO_STYLE_ID] ?: DiscoStyle.DISCO_BALL.id,
+            intensityId = prefs[Keys.DISCO_INTENSITY_ID] ?: DiscoIntensity.AMBIENT.id
         )
     }
 
@@ -84,6 +103,24 @@ class PreferencesManager(private val context: Context) {
     suspend fun setShuffleEnabled(shuffleEnabled: Boolean) {
         context.dataStore.edit { prefs ->
             prefs[Keys.SHUFFLE_ENABLED] = shuffleEnabled
+        }
+    }
+
+    suspend fun setDiscoEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DISCO_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setDiscoStyle(styleId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DISCO_STYLE_ID] = styleId
+        }
+    }
+
+    suspend fun setDiscoIntensity(intensityId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DISCO_INTENSITY_ID] = intensityId
         }
     }
 

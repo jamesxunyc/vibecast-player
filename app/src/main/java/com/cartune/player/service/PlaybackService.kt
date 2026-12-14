@@ -22,8 +22,11 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.cartune.player.CarTuneApplication
+import com.cartune.player.LivePlaybackSnapshot
+import com.cartune.player.audio.AudioBeatAnalyzer
 import com.cartune.player.audio.CarTuneRenderersFactory
 import com.cartune.player.cast.LocalCastMediaItemConverter
+import com.cartune.player.data.model.DiscoIntensity
 import com.cartune.player.data.model.Song
 import com.cartune.player.data.repository.PlaybackLogic
 import com.cartune.player.ui.MainActivity
@@ -32,11 +35,15 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
@@ -49,6 +56,11 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var eqMetadataPlayer: EqMetadataPlayer
     private lateinit var mediaLibrarySession: MediaLibrarySession
     private lateinit var artworkProvider: AutoArtworkProvider
+    private val discoArtworkRenderer = DiscoArtworkRenderer()
+
+    @Volatile
+    private var currentDiscoArtworkBytes: ByteArray? = null
+    private var discoArtworkJob: Job? = null
 
     private val appContainer
         get() = (application as CarTuneApplication).container
@@ -91,8 +103,23 @@ class PlaybackService : MediaLibraryService() {
         }
         activePlayer = castPlayer ?: exoPlayer
 
-        eqMetadataPlayer = EqMetadataPlayer(activePlayer) {
-            appContainer.equalizerRepository.state.value
+        eqMetadataPlayer = EqMetadataPlayer(
+            exoPlayer = activePlayer,
+            eqStateProvider = { appContainer.equalizerRepository.state.value },
+            discoArtworkProvider = { currentDiscoArtworkBytes }
+        )
+
+        appContainer.onTogglePlayPauseFromCar = {
+            serviceScope.launch {
+                if (activePlayer.isPlaying) {
+                    activePlayer.pause()
+                } else {
+                    if (activePlayer.playbackState == Player.STATE_IDLE && activePlayer.mediaItemCount > 0) {
+                        activePlayer.prepare()
+                    }
+                    activePlayer.play()
+                }
+            }
         }
 
         val launchIntent = Intent(this, MainActivity::class.java).apply {
@@ -128,6 +155,12 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 updateMediaButtonPreferences()
+                publishLivePlaybackSnapshot()
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                publishLivePlaybackSnapshot()
+                syncDiscoArtworkLoop()
             }
         })
 
@@ -142,8 +175,22 @@ class PlaybackService : MediaLibraryService() {
             appContainer.equalizerRepository.state.collect { eqState ->
                 updateMediaButtonPreferences()
                 eqMetadataPlayer.refreshEqMetadata()
-                val eqCount = eqState.presets.size + 1
+                val eqCount = eqState.presets.size + 4
                 mediaLibrarySession.notifyChildrenChanged(MediaBrowseTree.TAB_EQUALIZER, eqCount, null)
+            }
+        }
+
+        serviceScope.launch {
+            appContainer.discoRepository.state.collect {
+                val eqCount = appContainer.equalizerRepository.state.value.presets.size + 4
+                mediaLibrarySession.notifyChildrenChanged(MediaBrowseTree.TAB_EQUALIZER, eqCount, null)
+                syncDiscoArtworkLoop()
+            }
+        }
+
+        serviceScope.launch {
+            appContainer.castManager.castState.collect {
+                publishLivePlaybackSnapshot()
             }
         }
 
@@ -238,6 +285,11 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        discoArtworkJob?.cancel()
+        discoArtworkJob = null
+        currentDiscoArtworkBytes = null
+        discoArtworkRenderer.release()
+        appContainer.onTogglePlayPauseFromCar = null
         mediaLibrarySession.release()
         val cp = castPlayer
         if (cp != null) {
@@ -248,6 +300,69 @@ class PlaybackService : MediaLibraryService() {
         appContainer.localCastHttpServer.stop()
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    private fun publishLivePlaybackSnapshot() {
+        val currentItem = activePlayer.currentMediaItem
+        val meta = currentItem?.mediaMetadata
+        appContainer.livePlaybackState.value = LivePlaybackSnapshot(
+            title = meta?.title?.toString()?.takeIf { it.isNotBlank() } ?: "No Track Playing",
+            artist = meta?.artist?.toString()?.takeIf { it.isNotBlank() } ?: "VibeCast Player",
+            isPlaying = activePlayer.isPlaying,
+            isCasting = appContainer.castManager.castState.value.isConnected
+        )
+    }
+
+    private fun syncDiscoArtworkLoop() {
+        if (!::eqMetadataPlayer.isInitialized) return
+        val discoState = appContainer.discoRepository.state.value
+        val shouldAnimate = discoState.enabled && activePlayer.isPlaying
+        if (!shouldAnimate) {
+            discoArtworkJob?.cancel()
+            discoArtworkJob = null
+            if (currentDiscoArtworkBytes != null) {
+                currentDiscoArtworkBytes = null
+                eqMetadataPlayer.refreshEqMetadata()
+            }
+            return
+        }
+        if (discoArtworkJob?.isActive == true) return
+
+        val startMs = System.currentTimeMillis()
+        discoArtworkJob = serviceScope.launch {
+            while (isActive) {
+                val state = appContainer.discoRepository.state.value
+                if (!state.enabled || !activePlayer.isPlaying) break
+
+                val nowMs = System.currentTimeMillis()
+                val timeSec = (nowMs - startMs) / 1000f
+                val rawEnergy = appContainer.audioBeatAnalyzer.snapshot()
+                val isCasting = appContainer.castManager.castState.value.isConnected
+                val energy = if (isCasting || nowMs - rawEnergy.timestampMs > 500L) {
+                    AudioBeatAnalyzer.syntheticSnapshot(
+                        nowMs = nowMs,
+                        isParty = state.intensity == DiscoIntensity.PARTY
+                    )
+                } else {
+                    rawEnergy
+                }
+
+                val frameBytes = withContext(Dispatchers.Default) {
+                    discoArtworkRenderer.renderFrameBytes(
+                        timeSec = timeSec,
+                        energy = energy,
+                        state = state
+                    )
+                }
+                currentDiscoArtworkBytes = frameBytes
+                eqMetadataPlayer.refreshEqMetadata()
+
+                val intervalMs = if (state.intensity == DiscoIntensity.PARTY) 650L else 850L
+                delay(intervalMs)
+            }
+            currentDiscoArtworkBytes = null
+            eqMetadataPlayer.refreshEqMetadata()
+        }
     }
 
     private fun updateMediaButtonPreferences() {
@@ -493,6 +608,11 @@ class PlaybackService : MediaLibraryService() {
                     return@future preserveCurrentQueue()
                 }
 
+                if (mediaItems.size == 1 && mediaItems[0].mediaId.startsWith(MediaBrowseTree.PREFIX_DISCO)) {
+                    handleDiscoTap(mediaItems[0].mediaId)
+                    return@future preserveCurrentQueue()
+                }
+
                 if (mediaItems.size == 1 && mediaItems[0].localConfiguration == null) {
                     val tappedId = mediaItems[0].mediaId
                     val expanded = expandTappedBrowseItem(tappedId)
@@ -570,7 +690,11 @@ class PlaybackService : MediaLibraryService() {
                 MediaBrowseTree.allSongItems(visibleSongs, artworkProvider)
             }
             parentId == MediaBrowseTree.TAB_EQUALIZER -> {
-                MediaBrowseTree.equalizerItems(appContainer.equalizerRepository.state.value, artworkProvider)
+                MediaBrowseTree.equalizerItems(
+                    eqState = appContainer.equalizerRepository.state.value,
+                    discoState = appContainer.discoRepository.state.value,
+                    artworkProvider = artworkProvider
+                )
             }
             parentId.startsWith(MediaBrowseTree.PREFIX_FOLDER) -> {
                 val encodedPath = parentId.removePrefix(MediaBrowseTree.PREFIX_FOLDER)
@@ -643,9 +767,13 @@ class PlaybackService : MediaLibraryService() {
                 MediaBrowseTree.playlistItems(playlists, visibleSongs, favIds, artworkProvider)
                     .firstOrNull { it.mediaId == mediaId }
             }
-            mediaId.startsWith(MediaBrowseTree.PREFIX_EQ) -> {
-                MediaBrowseTree.equalizerItems(appContainer.equalizerRepository.state.value, artworkProvider)
-                    .firstOrNull { it.mediaId == mediaId }
+            mediaId.startsWith(MediaBrowseTree.PREFIX_EQ) ||
+                mediaId.startsWith(MediaBrowseTree.PREFIX_DISCO) -> {
+                MediaBrowseTree.equalizerItems(
+                    eqState = appContainer.equalizerRepository.state.value,
+                    discoState = appContainer.discoRepository.state.value,
+                    artworkProvider = artworkProvider
+                ).firstOrNull { it.mediaId == mediaId }
             }
             else -> {
                 val songId = MediaBrowseTree.extractSongId(
@@ -666,6 +794,14 @@ class PlaybackService : MediaLibraryService() {
                 val presetId = mediaId.removePrefix(MediaBrowseTree.PREFIX_EQ_PRESET)
                 appContainer.equalizerRepository.selectPreset(presetId)
             }
+        }
+    }
+
+    private fun handleDiscoTap(mediaId: String) {
+        when (mediaId) {
+            MediaBrowseTree.DISCO_TOGGLE_ID -> appContainer.discoRepository.toggleEnabled()
+            MediaBrowseTree.DISCO_STYLE_CYCLE_ID -> appContainer.discoRepository.cycleStyle()
+            MediaBrowseTree.DISCO_INTENSITY_TOGGLE_ID -> appContainer.discoRepository.toggleIntensity()
         }
     }
 

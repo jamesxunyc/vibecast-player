@@ -17,7 +17,9 @@ data class EqDspConfig(
 )
 
 @OptIn(UnstableApi::class)
-class EqualizerAudioProcessor : BaseAudioProcessor() {
+class EqualizerAudioProcessor(
+    private val beatAnalyzer: AudioBeatAnalyzer? = null
+) : BaseAudioProcessor() {
 
     @Volatile
     private var targetConfig: EqDspConfig = EqDspConfig()
@@ -73,6 +75,13 @@ class EqualizerAudioProcessor : BaseAudioProcessor() {
         if (remaining == 0) return
 
         syncCoefficientsIfNeeded()
+
+        beatAnalyzer?.let { analyzer ->
+            when (encoding) {
+                C.ENCODING_PCM_16BIT -> analyzer.analyzePcm16(inputBuffer, channelCount, sampleRateHz.toInt())
+                C.ENCODING_PCM_FLOAT -> analyzer.analyzePcmFloat(inputBuffer, channelCount, sampleRateHz.toInt())
+            }
+        }
 
         val outBuffer = replaceOutputBuffer(remaining)
         if (!appliedConfig.enabled) {
@@ -148,12 +157,14 @@ class EqualizerAudioProcessor : BaseAudioProcessor() {
 
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onFlush() {
+        beatAnalyzer?.reset()
         for (filter in filters) {
             filter.reset()
         }
     }
 
     override fun onReset() {
+        beatAnalyzer?.reset()
         for (filter in filters) {
             filter.reset()
         }

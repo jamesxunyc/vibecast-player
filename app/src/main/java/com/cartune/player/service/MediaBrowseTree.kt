@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.cartune.player.R
+import com.cartune.player.data.model.DiscoState
 import com.cartune.player.data.model.EqualizerState
 import com.cartune.player.data.model.MusicFolder
 import com.cartune.player.data.model.Playlist
@@ -44,6 +45,11 @@ object MediaBrowseTree {
     const val PREFIX_EQ = "eq:"
     const val EQ_TOGGLE_ID = "eq:toggle"
     const val PREFIX_EQ_PRESET = "eq:preset:"
+
+    const val PREFIX_DISCO = "disco:"
+    const val DISCO_TOGGLE_ID = "disco:toggle"
+    const val DISCO_STYLE_CYCLE_ID = "disco:style"
+    const val DISCO_INTENSITY_TOGGLE_ID = "disco:intensity"
 
     const val PLAY_ALL_SONGS_ID = "play:all_songs"
     const val PLAY_ALL_PREFIX = "play:all:"
@@ -100,7 +106,7 @@ object MediaBrowseTree {
         ),
         browsableFolderItem(
             mediaId = TAB_EQUALIZER,
-            title = "Equalizer",
+            title = "EQ & Disco",
             subtitle = null,
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
             iconRes = R.drawable.ic_tab_equalizer,
@@ -365,9 +371,63 @@ object MediaBrowseTree {
 
     fun equalizerItems(
         eqState: EqualizerState,
+        discoState: DiscoState = DiscoState(),
         artworkProvider: AutoArtworkProvider? = null
     ): List<MediaItem> {
         val items = mutableListOf<MediaItem>()
+
+        val discoToggleMeta = MediaMetadata.Builder()
+            .setTitle(if (discoState.enabled) "Disco Effects: On" else "Disco Effects: Off")
+            .setSubtitle("${discoState.style.displayName} • ${discoState.intensity.displayName}")
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+        artworkProvider?.pngBytes(
+            if (discoState.enabled) R.drawable.ic_disco_on else R.drawable.ic_disco_off
+        )?.let {
+            discoToggleMeta.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        }
+        items.add(
+            MediaItem.Builder()
+                .setMediaId(DISCO_TOGGLE_ID)
+                .setMediaMetadata(discoToggleMeta.build())
+                .build()
+        )
+
+        val discoStyleMeta = MediaMetadata.Builder()
+            .setTitle("Disco Style: ${discoState.style.displayName}")
+            .setSubtitle("Tap to switch visual style")
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+        artworkProvider?.pngBytes(R.drawable.ic_disco_on)?.let {
+            discoStyleMeta.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        }
+        items.add(
+            MediaItem.Builder()
+                .setMediaId(DISCO_STYLE_CYCLE_ID)
+                .setMediaMetadata(discoStyleMeta.build())
+                .build()
+        )
+
+        val discoIntensityMeta = MediaMetadata.Builder()
+            .setTitle("Disco Intensity: ${discoState.intensity.displayName}")
+            .setSubtitle("Tap for Ambient (smooth) or Party")
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+        artworkProvider?.pngBytes(
+            if (discoState.enabled) R.drawable.ic_disco_on else R.drawable.ic_disco_off
+        )?.let {
+            discoIntensityMeta.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        }
+        items.add(
+            MediaItem.Builder()
+                .setMediaId(DISCO_INTENSITY_TOGGLE_ID)
+                .setMediaMetadata(discoIntensityMeta.build())
+                .build()
+        )
+
         val toggleMeta = MediaMetadata.Builder()
             .setTitle(if (eqState.enabled) "Equalizer: On" else "Equalizer: Off")
             .setSubtitle("Tap to toggle (${eqState.activePresetName})")

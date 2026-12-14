@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
                 val favoriteSongIds by viewModel.favoriteSongIds.collectAsStateWithLifecycle()
                 val favoriteSongIdsOrdered by viewModel.favoriteSongIdsOrdered.collectAsStateWithLifecycle()
                 val equalizerState by viewModel.equalizerState.collectAsStateWithLifecycle()
+                val discoState by viewModel.discoState.collectAsStateWithLifecycle()
                 val castState by viewModel.castState.collectAsStateWithLifecycle()
                 val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
 
@@ -183,11 +184,16 @@ class MainActivity : AppCompatActivity() {
                                 NowPlayingScreen(
                                     playbackState = playbackState,
                                     equalizerState = equalizerState,
+                                    discoState = discoState,
+                                    audioBeatAnalyzer = viewModel.audioBeatAnalyzer,
                                     castState = castState,
                                     isCurrentSongLiked = currentSong != null && currentSong.id in favoriteSongIds,
                                     onToggleFavorite = viewModel::toggleFavorite,
                                     onBack = { navController.popBackStack() },
                                     onOpenEqualizer = { navController.navigate(Routes.EQUALIZER) },
+                                    onToggleDisco = viewModel::toggleDiscoEnabled,
+                                    onCycleDiscoStyle = viewModel::cycleDiscoStyle,
+                                    onToggleDiscoIntensity = viewModel::toggleDiscoIntensity,
                                     onTogglePlayPause = viewModel::togglePlayPause,
                                     onSeekTo = viewModel::seekTo,
                                     onSkipNext = viewModel::skipNext,

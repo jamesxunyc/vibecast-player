@@ -2,6 +2,7 @@ package com.cartune.player.service
 
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingSimpleBasePlayer
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.cartune.player.data.model.EqualizerState
@@ -9,7 +10,8 @@ import com.cartune.player.data.model.EqualizerState
 @OptIn(UnstableApi::class)
 class EqMetadataPlayer(
     exoPlayer: Player,
-    private val eqStateProvider: () -> EqualizerState
+    private val eqStateProvider: () -> EqualizerState,
+    private val discoArtworkProvider: () -> ByteArray? = { null }
 ) : ForwardingSimpleBasePlayer(exoPlayer) {
 
     override fun getState(): State {
@@ -26,10 +28,17 @@ class EqMetadataPlayer(
         val baseMeta = itemData.mediaMetadata ?: itemData.mediaItem.mediaMetadata
         val enrichedArtist = AutoIconResolver.formatArtistWithEq(baseMeta.artist, eqState)
 
-        val enrichedMeta = baseMeta.buildUpon()
+        val enrichedMetaBuilder = baseMeta.buildUpon()
             .setArtist(enrichedArtist)
             .setSubtitle(eqLabel)
-            .build()
+        val discoArtwork = discoArtworkProvider()
+        if (discoArtwork != null) {
+            // Clear cached URI so Android Auto applies the live disco artwork frame & backdrop palette.
+            enrichedMetaBuilder
+                .setArtworkUri(null)
+                .setArtworkData(discoArtwork, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        }
+        val enrichedMeta = enrichedMetaBuilder.build()
         val enrichedMediaItem = itemData.mediaItem.buildUpon()
             .setMediaMetadata(enrichedMeta)
             .build()
