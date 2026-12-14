@@ -1,0 +1,107 @@
+package com.cartune.player.data.local.prefs
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.media3.common.Player
+import com.cartune.player.audio.EqualizerBands
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "cartune_prefs")
+
+data class EqPrefsSnapshot(
+    val enabled: Boolean,
+    val activePresetId: String,
+    val preampDb: Float,
+    val bandGainsDb: List<Float>
+)
+
+data class PlaybackPrefsSnapshot(
+    val repeatMode: Int,
+    val shuffleEnabled: Boolean
+)
+
+class PreferencesManager(private val context: Context) {
+
+    private object Keys {
+        val EQ_ENABLED = booleanPreferencesKey("eq_enabled")
+        val ACTIVE_PRESET_ID = stringPreferencesKey("active_preset_id")
+        val CUSTOM_PREAMP_DB = floatPreferencesKey("custom_preamp_db")
+        val CUSTOM_BAND_GAINS_CSV = stringPreferencesKey("custom_band_gains_csv")
+        val REPEAT_MODE = intPreferencesKey("repeat_mode")
+        val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
+    }
+
+    val eqPrefs: Flow<EqPrefsSnapshot> = context.dataStore.data.map { prefs ->
+        EqPrefsSnapshot(
+            enabled = prefs[Keys.EQ_ENABLED] ?: false,
+            activePresetId = prefs[Keys.ACTIVE_PRESET_ID] ?: "flat",
+            preampDb = prefs[Keys.CUSTOM_PREAMP_DB] ?: 0f,
+            bandGainsDb = parseGainsCsv(prefs[Keys.CUSTOM_BAND_GAINS_CSV])
+        )
+    }
+
+    val playbackPrefs: Flow<PlaybackPrefsSnapshot> = context.dataStore.data.map { prefs ->
+        PlaybackPrefsSnapshot(
+            repeatMode = prefs[Keys.REPEAT_MODE] ?: Player.REPEAT_MODE_OFF,
+            shuffleEnabled = prefs[Keys.SHUFFLE_ENABLED] ?: false
+        )
+    }
+
+    suspend fun setEqState(
+        enabled: Boolean,
+        activePresetId: String,
+        preampDb: Float,
+        bandGainsDb: List<Float>
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.EQ_ENABLED] = enabled
+            prefs[Keys.ACTIVE_PRESET_ID] = activePresetId
+            prefs[Keys.CUSTOM_PREAMP_DB] = preampDb
+            prefs[Keys.CUSTOM_BAND_GAINS_CSV] = encodeGainsCsv(bandGainsDb)
+        }
+    }
+
+    suspend fun setEqEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.EQ_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setRepeatMode(repeatMode: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.REPEAT_MODE] = repeatMode
+        }
+    }
+
+    suspend fun setShuffleEnabled(shuffleEnabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SHUFFLE_ENABLED] = shuffleEnabled
+        }
+    }
+
+    companion object {
+        fun parseGainsCsv(csv: String?): List<Float> {
+            if (csv.isNullOrBlank()) return EqualizerBands.FLAT_GAINS
+            val parsed = csv.split(",").mapNotNull { it.trim().toFloatOrNull() }
+            return List(EqualizerBands.BAND_COUNT) { idx ->
+                (parsed.getOrNull(idx) ?: 0f)
+                    .coerceIn(EqualizerBands.MIN_GAIN_DB, EqualizerBands.MAX_GAIN_DB)
+            }
+        }
+
+        fun encodeGainsCsv(gains: List<Float>): String {
+            return List(EqualizerBands.BAND_COUNT) { idx ->
+                (gains.getOrNull(idx) ?: 0f)
+                    .coerceIn(EqualizerBands.MIN_GAIN_DB, EqualizerBands.MAX_GAIN_DB)
+            }.joinToString(",")
+        }
+    }
+}

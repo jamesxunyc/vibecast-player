@@ -1,0 +1,63 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Dark glass medallion inside safe zone -->
+    <path
+        android:fillColor="#590B1022"
+        android:pathData="M54,26 A28,28 0 1,1 53.99,26 Z"
+        android:strokeColor="#4D818CF8"
+        android:strokeWidth="1.2" />
+
+    <!-- Soft glow halo behind spectrum bars -->
+    <path
+        android:fillColor="#262DD4BF"
+        android:pathData="M34.2,47.5a2.8,2.8 0 0,1 5.6,0v13a2.8,2.8 0 0,1 -5.6,0z
+                          M41.2,40.5a2.8,2.8 0 0,1 5.6,0v27a2.8,2.8 0 0,1 -5.6,0z
+                          M48.2,34.5a2.8,2.8 0 0,1 5.6,0v39a2.8,2.8 0 0,1 -5.6,0z
+                          M55.2,42.5a2.8,2.8 0 0,1 5.6,0v23a2.8,2.8 0 0,1 -5.6,0z
+                          M62.2,48.5a2.8,2.8 0 0,1 5.6,0v11a2.8,2.8 0 0,1 -5.6,0z" />
+
+    <!-- Primary gradient 5-bar soundwave spectrum -->
+    <path
+        android:pathData="M34.9,48.5a2.1,2.1 0 0,1 4.2,0v11a2.1,2.1 0 0,1 -4.2,0z
+                          M41.9,41.5a2.1,2.1 0 0,1 4.2,0v25a2.1,2.1 0 0,1 -4.2,0z
+                          M48.9,35.5a2.1,2.1 0 0,1 4.2,0v37a2.1,2.1 0 0,1 -4.2,0z
+                          M55.9,43.5a2.1,2.1 0 0,1 4.2,0v21a2.1,2.1 0 0,1 -4.2,0z
+                          M62.9,49.5a2.1,2.1 0 0,1 4.2,0v9a2.1,2.1 0 0,1 -4.2,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="68"
+                android:endY="35"
+                android:startX="34"
+                android:startY="73"
+                android:type="linear">
+                <item android:color="#FF2DD4BF" android:offset="0.0" />
+                <item android:color="#FF6366F1" android:offset="0.52" />
+                <item android:color="#FFC084FC" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Cast broadcast dot & wireless waves -->
+    <path
+        android:fillColor="#FF67E8F9"
+        android:pathData="M65,44.2 A1.8,1.8 0 1,1 64.99,44.2 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M65.5,39.8 A6.2,6.2 0 0,1 71.2,46.5"
+        android:strokeColor="#FF2DD4BF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.3" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M66.0,35.2 A10.8,10.8 0 0,1 75.8,47.0"
+        android:strokeColor="#FF67E8F9"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.3" />
+</vector>
