@@ -5,10 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -108,9 +110,17 @@ fun NowPlayingScreen(
     val song = playbackState.currentSong
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Now Playing") },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                title = {
+                    Text(
+                        text = "Now Playing",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -122,8 +132,10 @@ fun NowPlayingScreen(
                         onClick = onOpenEqualizer,
                         label = {
                             Text(
-                                if (equalizerState.enabled) "EQ: ${equalizerState.activePresetName}"
-                                else "EQ: Off"
+                                text = if (equalizerState.enabled) "EQ: ${equalizerState.activePresetName}"
+                                else "EQ: Off",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         leadingIcon = {
@@ -146,76 +158,82 @@ fun NowPlayingScreen(
             )
         }
     ) { innerPadding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            if (castState.isConnected) {
-                CastingStatusBanner(deviceName = castState.deviceName)
-            } else {
-                Spacer(Modifier.height(8.dp))
-            }
+            val reservedForControls = if (castState.isConnected) 400.dp else 340.dp
+            val artSize = minOf(
+                maxWidth * 0.68f,
+                (maxHeight - reservedForControls).coerceAtLeast(140.dp),
+                260.dp
+            )
 
-            val showLiveDisco = discoState.enabled && playbackState.isPlaying
-            val discoDrawer = remember { DiscoCanvasDrawer() }
-            var frameTimeSec by remember { mutableFloatStateOf(0f) }
-            var frameNowMs by remember { mutableLongStateOf(0L) }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (castState.isConnected) {
+                    CastingStatusBanner(deviceName = castState.deviceName)
+                }
 
-            LaunchedEffect(showLiveDisco) {
+                val showLiveDisco = discoState.enabled && playbackState.isPlaying
+                val discoDrawer = remember { DiscoCanvasDrawer() }
+                var frameTimeSec by remember { mutableFloatStateOf(0f) }
+                var frameNowMs by remember { mutableLongStateOf(0L) }
+
+                LaunchedEffect(showLiveDisco) {
+                    if (showLiveDisco) {
+                        val startNs = System.nanoTime()
+                        while (true) {
+                            withFrameNanos { nowNs ->
+                                frameTimeSec = (nowNs - startNs) / 1_000_000_000f
+                                frameNowMs = System.currentTimeMillis()
+                            }
+                        }
+                    }
+                }
+
                 if (showLiveDisco) {
-                    val startNs = System.nanoTime()
-                    while (true) {
-                        withFrameNanos { nowNs ->
-                            frameTimeSec = (nowNs - startNs) / 1_000_000_000f
-                            frameNowMs = System.currentTimeMillis()
-                        }
-                    }
-                }
-            }
-
-            if (showLiveDisco) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.78f)
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(22.dp))
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val raw = audioBeatAnalyzer.snapshot()
-                        val useSynthetic = castState.isConnected || (frameNowMs - raw.timestampMs > 500L)
-                        val energy = if (useSynthetic) {
-                            AudioBeatAnalyzer.syntheticSnapshot(
-                                nowMs = frameNowMs,
-                                isParty = discoState.intensity == DiscoIntensity.PARTY
+                    Box(
+                        modifier = Modifier
+                            .size(artSize)
+                            .clip(RoundedCornerShape(22.dp))
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val raw = audioBeatAnalyzer.snapshot()
+                            val useSynthetic = castState.isConnected || (frameNowMs - raw.timestampMs > 500L)
+                            val energy = if (useSynthetic) {
+                                AudioBeatAnalyzer.syntheticSnapshot(
+                                    nowMs = frameNowMs,
+                                    isParty = discoState.intensity == DiscoIntensity.PARTY
+                                )
+                            } else {
+                                raw
+                            }
+                            discoDrawer.drawFrame(
+                                canvas = drawContext.canvas.nativeCanvas,
+                                width = size.width.toInt(),
+                                height = size.height.toInt(),
+                                timeSec = frameTimeSec,
+                                energy = energy,
+                                state = discoState,
+                                isPlaying = true
                             )
-                        } else {
-                            raw
                         }
-                        discoDrawer.drawFrame(
-                            canvas = drawContext.canvas.nativeCanvas,
-                            width = size.width.toInt(),
-                            height = size.height.toInt(),
-                            timeSec = frameTimeSec,
-                            energy = energy,
-                            state = discoState,
-                            isPlaying = true
-                        )
                     }
+                } else {
+                    AlbumArtImage(
+                        uri = song?.albumArtUri,
+                        size = artSize,
+                        cornerRadius = 22.dp
+                    )
                 }
-            } else {
-                AlbumArtImage(
-                    uri = song?.albumArtUri,
-                    size = 280.dp,
-                    cornerRadius = 22.dp,
-                    modifier = Modifier
-                        .fillMaxWidth(0.78f)
-                        .aspectRatio(1f)
-                )
-            }
 
             Row(
                 modifier = Modifier
@@ -403,7 +421,7 @@ fun NowPlayingScreen(
                         modifier = Modifier.size(34.dp)
                     )
                 }
-                IconButton(onClick = onCycleRepeatMode) {
+                IconButton(onClick = onCycleRepeatMode, modifier = Modifier.size(48.dp)) {
                     val (icon, tint) = when (playbackState.repeatMode) {
                         Player.REPEAT_MODE_ONE -> Icons.Rounded.RepeatOne to MaterialTheme.colorScheme.secondary
                         Player.REPEAT_MODE_ALL -> Icons.Rounded.Repeat to MaterialTheme.colorScheme.secondary
@@ -414,7 +432,9 @@ fun NowPlayingScreen(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -423,14 +443,14 @@ fun NowPlayingScreen(
                     Player.REPEAT_MODE_ALL -> "Repeat: All"
                     else -> "Repeat: Off"
                 }
-                Text(
-                    text = repeatLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                AssistChip(
+                    onClick = onCycleRepeatMode,
+                    label = { Text(repeatLabel, maxLines = 1) },
+                    shape = RoundedCornerShape(12.dp)
                 )
                 AssistChip(
                     onClick = { showQueueSheet = true },
-                    label = { Text("Queue (${playbackState.queue.size})") },
+                    label = { Text("Queue (${playbackState.queue.size})", maxLines = 1) },
                     leadingIcon = {
                         Icon(
                             Icons.AutoMirrored.Rounded.QueueMusic,
@@ -440,6 +460,7 @@ fun NowPlayingScreen(
                     },
                     shape = RoundedCornerShape(12.dp)
                 )
+            }
             }
         }
     }

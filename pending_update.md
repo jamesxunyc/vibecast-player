@@ -5,7 +5,7 @@
 
 ## Pending Changes
 
-_(No pending changes since v1.1)_
+- Fixed **Now Playing** layout (`NowPlayingScreen.kt`): removed double status-bar/navigation-bar insets from nested `Scaffold` + `TopAppBar`, dynamically sized album art / Disco preview with `BoxWithConstraints`, added vertical scrolling fallback for large font/display scales, made **Repeat** status a clickable `AssistChip` with proper touch targets, and added bottom breathing room above the gesture bar.
 
 ## Release History
 
