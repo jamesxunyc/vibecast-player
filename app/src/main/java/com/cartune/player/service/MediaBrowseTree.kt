@@ -19,6 +19,7 @@ data class MediaGroup(
 
 object MediaBrowseTree {
     const val ROOT_ID = "root"
+    const val RECENT_ROOT_ID = "root_recent"
 
     // 4 root tabs (Android Auto maximum)
     const val TAB_LIBRARY = "tab_library"
@@ -52,6 +53,7 @@ object MediaBrowseTree {
     const val DISCO_INTENSITY_TOGGLE_ID = "disco:intensity"
 
     const val PLAY_ALL_SONGS_ID = "play:all_songs"
+    const val RESUME_LAST_PLAYLIST_ID = "play:resume_last"
     const val PLAY_ALL_PREFIX = "play:all:"
     const val PLAY_FOLDER_PREFIX = "play:folder:"
     const val PLAY_FOLDER_ALL_PREFIX = "play:folder_all:"
@@ -76,6 +78,51 @@ object MediaBrowseTree {
                     .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                     .build()
             )
+            .build()
+    }
+
+    fun recentRootItem(): MediaItem {
+        return MediaItem.Builder()
+            .setMediaId(RECENT_ROOT_ID)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle("Last Playlist")
+                    .setIsBrowsable(true)
+                    .setIsPlayable(false)
+                    .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+                    .build()
+            )
+            .build()
+    }
+
+    fun resumeLastPlaylistItem(
+        sourceLabel: String,
+        currentSong: Song?,
+        trackCount: Int,
+        artworkProvider: AutoArtworkProvider? = null
+    ): MediaItem {
+        val label = sourceLabel.ifBlank { "Last Playlist" }
+        val subtitle = if (currentSong != null) {
+            "${currentSong.title} • ${currentSong.artist}"
+        } else {
+            "$trackCount tracks"
+        }
+        val meta = MediaMetadata.Builder()
+            .setTitle("Resume: $label")
+            .setSubtitle(subtitle)
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+        if (currentSong?.albumArtUri != null) {
+            meta.setArtworkUri(currentSong.albumArtUri)
+        } else {
+            artworkProvider?.pngBytes(R.drawable.ic_play_all)?.let {
+                meta.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            }
+        }
+        return MediaItem.Builder()
+            .setMediaId(RESUME_LAST_PLAYLIST_ID)
+            .setMediaMetadata(meta.build())
             .build()
     }
 
@@ -244,11 +291,16 @@ object MediaBrowseTree {
         playlists: List<Playlist>,
         visibleSongs: List<Song>,
         favoriteSongIds: Set<Long> = emptySet(),
-        artworkProvider: AutoArtworkProvider? = null
+        artworkProvider: AutoArtworkProvider? = null,
+        resumeItem: MediaItem? = null
     ): List<MediaItem> {
         val visibleIds = visibleSongs.map { it.id }.toSet()
         val favCount = favoriteSongIds.count { it in visibleIds }
         val items = mutableListOf<MediaItem>()
+
+        if (resumeItem != null) {
+            items.add(resumeItem)
+        }
 
         items.add(
             browsableFolderItem(
@@ -515,6 +567,7 @@ object MediaBrowseTree {
 
     fun isKnownBrowsableNode(mediaId: String): Boolean {
         return mediaId == ROOT_ID ||
+            mediaId == RECENT_ROOT_ID ||
             mediaId == TAB_LIBRARY ||
             mediaId == TAB_FOLDERS ||
             mediaId == TAB_PLAYLISTS ||

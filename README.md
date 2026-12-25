@@ -1,6 +1,6 @@
 # VibeCast Player
 
-**Version:** `1.0`
+**Version:** `1.1`
 
 **VibeCast Player** is an Android local music player built with Kotlin, Jetpack Compose, and AndroidX Media3/ExoPlayer. It combines rich local file management on phone with a custom 10-band DSP equalizer, full Android Auto browsing and playback controls, Chromecast streaming, and beat-reactive Disco Effects.
 
@@ -19,7 +19,8 @@
 
 - **Android Auto Support**
   - `MediaLibraryService` (`PlaybackService`) exposing 4 root tabs (**Library**, **Folders**, **Playlists**, **EQ & Disco**) plus voice/text search.
-  - **Library** tab mirrors phone groupings (**Folders**, **Albums**, **Artists**, **Playlists**, **All**); **Playlists** exposes **Favor list**, custom playlists, **Recently Added**, and **All Music**.
+  - **Last Playlist Memory & One-Click / Voice Resumption:** Automatically persists your last active playlist/folder/queue, track, and position in DataStore (`LastQueueSnapshot`) and pre-loads it on Android Auto startup (falling back to **All Music** on first launch). Supports `onPlaybackResumption`, Android Auto's `isRecent` root (`Resume: <Playlist>`), a pinned **Resume** item at the top of **Playlists**, hardware `MEDIA_BUTTON` waking (`MediaButtonReceiver`), and Google Assistant voice commands (`MEDIA_PLAY_FROM_SEARCH` / `VoiceSearchResolver` — e.g., *"play music"*, *"play my Workout playlist"*, *"play favorites"*, *"play [artist/album/song]"*).
+  - **Library** tab mirrors phone groupings (**Folders**, **Albums**, **Artists**, **Playlists**, **All**); **Playlists** exposes **Resume**, **Favor list**, custom playlists, **Recently Added**, and **All Music**.
   - Deterministic playback controls ordered **`Repeat mode → EQ Selector → Like → Shuffle`**, ensuring the compact 3-button right-side dashboard card always displays **Repeat mode**, **EQ Selector**, and **Like** without shifting.
   - Distinct icons for Repeat Off/All/One, labeled EQ preset icons plus live artist/subtitle EQ status (`EqMetadataPlayer`), Like state, and Shuffle On/Off.
 
@@ -35,7 +36,7 @@
   - Toolbar Cast route button (`CastRouteButton`) and live casting status banner (`CastingStatusBanner`).
 
 - **App Branding & Icon**
-  - Version display (`v1.0`) in the app header (`BuildConfig.VERSION_NAME`), gradient **VibeCast Player** adaptive launcher icon, and themed monochrome icon.
+  - Version display (`v1.1`) in the app header (`BuildConfig.VERSION_NAME`), gradient **VibeCast Player** adaptive launcher icon, and themed monochrome icon.
 
 ## Tech Stack
 

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.media3.common.Player
@@ -36,6 +37,14 @@ data class DiscoPrefsSnapshot(
     val intensityId: String
 )
 
+data class LastQueueSnapshot(
+    val sourceKey: String = "",
+    val sourceLabel: String = "",
+    val songIds: List<Long> = emptyList(),
+    val currentSongId: Long = -1L,
+    val positionMs: Long = 0L
+)
+
 class PreferencesManager(private val context: Context) {
 
     private object Keys {
@@ -48,6 +57,11 @@ class PreferencesManager(private val context: Context) {
         val DISCO_ENABLED = booleanPreferencesKey("disco_enabled")
         val DISCO_STYLE_ID = stringPreferencesKey("disco_style_id")
         val DISCO_INTENSITY_ID = stringPreferencesKey("disco_intensity_id")
+        val LAST_QUEUE_SOURCE_KEY = stringPreferencesKey("last_queue_source_key")
+        val LAST_QUEUE_SOURCE_LABEL = stringPreferencesKey("last_queue_source_label")
+        val LAST_QUEUE_SONG_IDS_CSV = stringPreferencesKey("last_queue_song_ids_csv")
+        val LAST_QUEUE_CURRENT_SONG_ID = longPreferencesKey("last_queue_current_song_id")
+        val LAST_QUEUE_POSITION_MS = longPreferencesKey("last_queue_position_ms")
     }
 
     val eqPrefs: Flow<EqPrefsSnapshot> = context.dataStore.data.map { prefs ->
@@ -71,6 +85,16 @@ class PreferencesManager(private val context: Context) {
             enabled = prefs[Keys.DISCO_ENABLED] ?: false,
             styleId = prefs[Keys.DISCO_STYLE_ID] ?: DiscoStyle.DISCO_BALL.id,
             intensityId = prefs[Keys.DISCO_INTENSITY_ID] ?: DiscoIntensity.AMBIENT.id
+        )
+    }
+
+    val lastQueuePrefs: Flow<LastQueueSnapshot> = context.dataStore.data.map { prefs ->
+        LastQueueSnapshot(
+            sourceKey = prefs[Keys.LAST_QUEUE_SOURCE_KEY] ?: "",
+            sourceLabel = prefs[Keys.LAST_QUEUE_SOURCE_LABEL] ?: "",
+            songIds = parseSongIdsCsv(prefs[Keys.LAST_QUEUE_SONG_IDS_CSV]),
+            currentSongId = prefs[Keys.LAST_QUEUE_CURRENT_SONG_ID] ?: -1L,
+            positionMs = (prefs[Keys.LAST_QUEUE_POSITION_MS] ?: 0L).coerceAtLeast(0L)
         )
     }
 
@@ -124,7 +148,30 @@ class PreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun setLastQueue(snapshot: LastQueueSnapshot) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.LAST_QUEUE_SOURCE_KEY] = snapshot.sourceKey
+            prefs[Keys.LAST_QUEUE_SOURCE_LABEL] = snapshot.sourceLabel
+            prefs[Keys.LAST_QUEUE_SONG_IDS_CSV] = encodeSongIdsCsv(snapshot.songIds)
+            prefs[Keys.LAST_QUEUE_CURRENT_SONG_ID] = snapshot.currentSongId
+            prefs[Keys.LAST_QUEUE_POSITION_MS] = snapshot.positionMs.coerceAtLeast(0L)
+        }
+    }
+
     companion object {
+        const val MAX_SAVED_QUEUE_SONGS = 500
+
+        fun parseSongIdsCsv(csv: String?): List<Long> {
+            if (csv.isNullOrBlank()) return emptyList()
+            return csv.split(",")
+                .mapNotNull { it.trim().toLongOrNull() }
+                .take(MAX_SAVED_QUEUE_SONGS)
+        }
+
+        fun encodeSongIdsCsv(songIds: List<Long>): String {
+            return songIds.take(MAX_SAVED_QUEUE_SONGS).joinToString(",")
+        }
+
         fun parseGainsCsv(csv: String?): List<Float> {
             if (csv.isNullOrBlank()) return EqualizerBands.FLAT_GAINS
             val parsed = csv.split(",").mapNotNull { it.trim().toFloatOrNull() }

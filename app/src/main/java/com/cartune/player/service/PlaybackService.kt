@@ -12,6 +12,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
@@ -26,6 +27,8 @@ import com.cartune.player.LivePlaybackSnapshot
 import com.cartune.player.audio.AudioBeatAnalyzer
 import com.cartune.player.audio.CarTuneRenderersFactory
 import com.cartune.player.cast.LocalCastMediaItemConverter
+import com.cartune.player.data.local.prefs.LastQueueSnapshot
+import com.cartune.player.data.local.prefs.PreferencesManager
 import com.cartune.player.data.model.DiscoIntensity
 import com.cartune.player.data.model.Song
 import com.cartune.player.data.repository.PlaybackLogic
@@ -49,6 +52,7 @@ import kotlinx.coroutines.withContext
 class PlaybackService : MediaLibraryService() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private lateinit var exoPlayer: ExoPlayer
     private var castPlayer: CastPlayer? = null
@@ -61,6 +65,12 @@ class PlaybackService : MediaLibraryService() {
     @Volatile
     private var currentDiscoArtworkBytes: ByteArray? = null
     private var discoArtworkJob: Job? = null
+
+    @Volatile
+    private var activeSourceKey: String = ""
+
+    @Volatile
+    private var activeSourceLabel: String = ""
 
     private val appContainer
         get() = (application as CarTuneApplication).container
@@ -156,11 +166,21 @@ class PlaybackService : MediaLibraryService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 updateMediaButtonPreferences()
                 publishLivePlaybackSnapshot()
+                persistCurrentQueueSnapshot()
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                if (activePlayer.mediaItemCount > 0) {
+                    persistCurrentQueueSnapshot()
+                }
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 publishLivePlaybackSnapshot()
                 syncDiscoArtworkLoop()
+                if (!isPlaying && activePlayer.mediaItemCount > 0) {
+                    persistCurrentQueueSnapshot()
+                }
             }
         })
 
@@ -169,6 +189,7 @@ class PlaybackService : MediaLibraryService() {
             activePlayer.repeatMode = prefs.repeatMode
             activePlayer.shuffleModeEnabled = prefs.shuffleEnabled
             updateMediaButtonPreferences()
+            restoreLastQueueIfEmpty()
         }
 
         serviceScope.launch {
@@ -200,12 +221,17 @@ class PlaybackService : MediaLibraryService() {
                 val userCount = appContainer.playlistRepository.playlists.value.size
                 mediaLibrarySession.notifyChildrenChanged(
                     MediaBrowseTree.TAB_PLAYLISTS,
-                    userCount + 3,
+                    userCount + 4,
                     null
                 )
                 mediaLibrarySession.notifyChildrenChanged(
                     MediaBrowseTree.CAT_PLAYLISTS,
-                    userCount + 3,
+                    userCount + 4,
+                    null
+                )
+                mediaLibrarySession.notifyChildrenChanged(
+                    MediaBrowseTree.RECENT_ROOT_ID,
+                    1,
                     null
                 )
                 mediaLibrarySession.notifyChildrenChanged(
@@ -240,6 +266,11 @@ class PlaybackService : MediaLibraryService() {
                     songs.size + 1,
                     null
                 )
+                mediaLibrarySession.notifyChildrenChanged(
+                    MediaBrowseTree.RECENT_ROOT_ID,
+                    if (songs.isNotEmpty()) 1 else 0,
+                    null
+                )
             }
         }
 
@@ -255,12 +286,12 @@ class PlaybackService : MediaLibraryService() {
             appContainer.playlistRepository.playlists.collect { playlists ->
                 mediaLibrarySession.notifyChildrenChanged(
                     MediaBrowseTree.TAB_PLAYLISTS,
-                    playlists.size + 3,
+                    playlists.size + 4,
                     null
                 )
                 mediaLibrarySession.notifyChildrenChanged(
                     MediaBrowseTree.CAT_PLAYLISTS,
-                    playlists.size + 3,
+                    playlists.size + 4,
                     null
                 )
                 playlists.forEach { playlist ->
@@ -279,12 +310,14 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        persistCurrentQueueSnapshot()
         if (!activePlayer.playWhenReady || activePlayer.mediaItemCount == 0) {
             stopSelf()
         }
     }
 
     override fun onDestroy() {
+        persistCurrentQueueSnapshot()
         discoArtworkJob?.cancel()
         discoArtworkJob = null
         currentDiscoArtworkBytes = null
@@ -492,7 +525,12 @@ class PlaybackService : MediaLibraryService() {
                 .setRecent(params?.isRecent == true)
                 .setExtras(rootExtras)
                 .build()
-            return Futures.immediateFuture(LibraryResult.ofItem(MediaBrowseTree.rootItem(), rootParams))
+            val rootItem = if (params?.isRecent == true) {
+                MediaBrowseTree.recentRootItem()
+            } else {
+                MediaBrowseTree.rootItem()
+            }
+            return Futures.immediateFuture(LibraryResult.ofItem(rootItem, rootParams))
         }
 
         override fun onSubscribe(
@@ -581,6 +619,15 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>
         ): ListenableFuture<MutableList<MediaItem>> {
+            if (mediaItems.size == 1 && mediaItems[0].localConfiguration == null &&
+                (mediaItems[0].requestMetadata.searchQuery != null || mediaItems[0].mediaId.isEmpty())
+            ) {
+                return serviceScope.future {
+                    ensureLibraryLoaded()
+                    val voiceResult = handleVoiceSearchRequest(mediaItems[0].requestMetadata)
+                    voiceResult?.mediaItems?.toMutableList() ?: mutableListOf()
+                }
+            }
             val resolved = mediaItems.mapNotNull { item ->
                 if (item.localConfiguration != null) {
                     item
@@ -591,6 +638,25 @@ class PlaybackService : MediaLibraryService() {
                 }
             }.toMutableList()
             return Futures.immediateFuture(resolved)
+        }
+
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            return serviceScope.future {
+                resolveLastQueueForResumption()
+            }
+        }
+
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            return serviceScope.future {
+                resolveLastQueueForResumption()
+            }
         }
 
         override fun onSetMediaItems(
@@ -611,6 +677,15 @@ class PlaybackService : MediaLibraryService() {
                 if (mediaItems.size == 1 && mediaItems[0].mediaId.startsWith(MediaBrowseTree.PREFIX_DISCO)) {
                     handleDiscoTap(mediaItems[0].mediaId)
                     return@future preserveCurrentQueue()
+                }
+
+                if (mediaItems.size == 1 && mediaItems[0].localConfiguration == null &&
+                    (mediaItems[0].requestMetadata.searchQuery != null || mediaItems[0].mediaId.isEmpty())
+                ) {
+                    val voiceResult = handleVoiceSearchRequest(mediaItems[0].requestMetadata)
+                    if (voiceResult != null) {
+                        return@future voiceResult
+                    }
                 }
 
                 if (mediaItems.size == 1 && mediaItems[0].localConfiguration == null) {
@@ -664,6 +739,7 @@ class PlaybackService : MediaLibraryService() {
 
         return when {
             parentId == MediaBrowseTree.ROOT_ID -> MediaBrowseTree.rootTabs(artworkProvider)
+            parentId == MediaBrowseTree.RECENT_ROOT_ID -> listOfNotNull(buildResumeMediaItem())
             parentId == MediaBrowseTree.TAB_LIBRARY -> {
                 MediaBrowseTree.libraryCategories(
                     folderCount = visibleFolders.size,
@@ -684,7 +760,13 @@ class PlaybackService : MediaLibraryService() {
                 MediaBrowseTree.artistItems(visibleSongs, artworkProvider)
             }
             parentId == MediaBrowseTree.TAB_PLAYLISTS || parentId == MediaBrowseTree.CAT_PLAYLISTS -> {
-                MediaBrowseTree.playlistItems(playlists, visibleSongs, favIds, artworkProvider)
+                MediaBrowseTree.playlistItems(
+                    playlists = playlists,
+                    visibleSongs = visibleSongs,
+                    favoriteSongIds = favIds,
+                    artworkProvider = artworkProvider,
+                    resumeItem = buildResumeMediaItem()
+                )
             }
             parentId == MediaBrowseTree.CAT_ALL_SONGS -> {
                 MediaBrowseTree.allSongItems(visibleSongs, artworkProvider)
@@ -731,6 +813,8 @@ class PlaybackService : MediaLibraryService() {
 
         return when {
             mediaId == MediaBrowseTree.ROOT_ID -> MediaBrowseTree.rootItem()
+            mediaId == MediaBrowseTree.RECENT_ROOT_ID -> MediaBrowseTree.recentRootItem()
+            mediaId == MediaBrowseTree.RESUME_LAST_PLAYLIST_ID -> buildResumeMediaItem()
             mediaId == MediaBrowseTree.TAB_LIBRARY ||
                 mediaId == MediaBrowseTree.TAB_FOLDERS ||
                 mediaId == MediaBrowseTree.TAB_PLAYLISTS ||
@@ -821,24 +905,46 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun expandTappedBrowseItem(mediaId: String): MediaSession.MediaItemsWithStartPosition? {
         val visibleSongs = appContainer.localMusicRepository.getVisibleSongsSnapshot()
         return when {
+            mediaId == MediaBrowseTree.RESUME_LAST_PLAYLIST_ID -> {
+                resolveLastQueueForResumption()
+            }
             mediaId == MediaBrowseTree.PLAY_ALL_SONGS_ID -> {
+                updateActiveSource(
+                    "${MediaBrowseTree.PREFIX_PLAYLIST}${MediaBrowseTree.SMART_PLAYLIST_ALL}",
+                    "All Music"
+                )
                 buildQueueFromGroup(visibleSongs, MediaBrowseTree.PLAY_ALL_PREFIX, null)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_FOLDER_PREFIX) -> {
                 val payload = mediaId.removePrefix(MediaBrowseTree.PLAY_FOLDER_PREFIX)
                 val encodedFolder = payload.substringBeforeLast(':')
                 val songId = payload.substringAfterLast(':').toLongOrNull() ?: return null
-                val songs = appContainer.localMusicRepository.getSongsInFolder(Uri.decode(encodedFolder))
+                val folderPath = Uri.decode(encodedFolder)
+                val songs = appContainer.localMusicRepository.getSongsInFolder(folderPath)
+                updateActiveSource(
+                    "${MediaBrowseTree.PREFIX_FOLDER}$encodedFolder",
+                    songs.firstOrNull()?.folderName ?: folderPath.substringAfterLast('/')
+                )
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_FOLDER_PREFIX}$encodedFolder:", songId)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_FOLDER_ALL_PREFIX) -> {
                 val encodedFolder = mediaId.removePrefix(MediaBrowseTree.PLAY_FOLDER_ALL_PREFIX)
-                val songs = appContainer.localMusicRepository.getSongsInFolder(Uri.decode(encodedFolder))
+                val folderPath = Uri.decode(encodedFolder)
+                val songs = appContainer.localMusicRepository.getSongsInFolder(folderPath)
+                updateActiveSource(
+                    "${MediaBrowseTree.PREFIX_FOLDER}$encodedFolder",
+                    songs.firstOrNull()?.folderName ?: folderPath.substringAfterLast('/')
+                )
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_FOLDER_PREFIX}$encodedFolder:", null)
             }
             mediaId.startsWith(MediaBrowseTree.PREFIX_FOLDER) -> {
                 val encodedFolder = mediaId.removePrefix(MediaBrowseTree.PREFIX_FOLDER)
-                val songs = appContainer.localMusicRepository.getSongsInFolder(Uri.decode(encodedFolder))
+                val folderPath = Uri.decode(encodedFolder)
+                val songs = appContainer.localMusicRepository.getSongsInFolder(folderPath)
+                updateActiveSource(
+                    "${MediaBrowseTree.PREFIX_FOLDER}$encodedFolder",
+                    songs.firstOrNull()?.folderName ?: folderPath.substringAfterLast('/')
+                )
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_FOLDER_PREFIX}$encodedFolder:", null)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_ALBUM_PREFIX) -> {
@@ -847,18 +953,21 @@ class PlaybackService : MediaLibraryService() {
                 val songId = payload.substringAfterLast(':').toLongOrNull() ?: return null
                 val albumName = Uri.decode(encodedAlbum)
                 val songs = visibleSongs.filter { it.album == albumName }
+                updateActiveSource("${MediaBrowseTree.PREFIX_ALBUM}$encodedAlbum", albumName)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_ALBUM_PREFIX}$encodedAlbum:", songId)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_ALBUM_ALL_PREFIX) -> {
                 val encodedAlbum = mediaId.removePrefix(MediaBrowseTree.PLAY_ALBUM_ALL_PREFIX)
                 val albumName = Uri.decode(encodedAlbum)
                 val songs = visibleSongs.filter { it.album == albumName }
+                updateActiveSource("${MediaBrowseTree.PREFIX_ALBUM}$encodedAlbum", albumName)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_ALBUM_PREFIX}$encodedAlbum:", null)
             }
             mediaId.startsWith(MediaBrowseTree.PREFIX_ALBUM) -> {
                 val encodedAlbum = mediaId.removePrefix(MediaBrowseTree.PREFIX_ALBUM)
                 val albumName = Uri.decode(encodedAlbum)
                 val songs = visibleSongs.filter { it.album == albumName }
+                updateActiveSource("${MediaBrowseTree.PREFIX_ALBUM}$encodedAlbum", albumName)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_ALBUM_PREFIX}$encodedAlbum:", null)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_ARTIST_PREFIX) -> {
@@ -867,28 +976,33 @@ class PlaybackService : MediaLibraryService() {
                 val songId = payload.substringAfterLast(':').toLongOrNull() ?: return null
                 val artistName = Uri.decode(encodedArtist)
                 val songs = visibleSongs.filter { it.artist == artistName }
+                updateActiveSource("${MediaBrowseTree.PREFIX_ARTIST}$encodedArtist", artistName)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_ARTIST_PREFIX}$encodedArtist:", songId)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_ARTIST_ALL_PREFIX) -> {
                 val encodedArtist = mediaId.removePrefix(MediaBrowseTree.PLAY_ARTIST_ALL_PREFIX)
                 val artistName = Uri.decode(encodedArtist)
                 val songs = visibleSongs.filter { it.artist == artistName }
+                updateActiveSource("${MediaBrowseTree.PREFIX_ARTIST}$encodedArtist", artistName)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_ARTIST_PREFIX}$encodedArtist:", null)
             }
             mediaId.startsWith(MediaBrowseTree.PREFIX_ARTIST) -> {
                 val encodedArtist = mediaId.removePrefix(MediaBrowseTree.PREFIX_ARTIST)
                 val artistName = Uri.decode(encodedArtist)
                 val songs = visibleSongs.filter { it.artist == artistName }
+                updateActiveSource("${MediaBrowseTree.PREFIX_ARTIST}$encodedArtist", artistName)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_ARTIST_PREFIX}$encodedArtist:", null)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_PLAYLIST_ALL_PREFIX) -> {
                 val playlistKey = mediaId.removePrefix(MediaBrowseTree.PLAY_PLAYLIST_ALL_PREFIX)
                 val songs = resolveSongsForPlaylistKey(playlistKey)
+                updateActiveSourceForPlaylistKey(playlistKey)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_PLAYLIST_PREFIX}$playlistKey:", null)
             }
             mediaId.startsWith(MediaBrowseTree.PREFIX_PLAYLIST) -> {
                 val playlistKey = mediaId.removePrefix(MediaBrowseTree.PREFIX_PLAYLIST)
                 val songs = resolveSongsForPlaylistKey(playlistKey)
+                updateActiveSourceForPlaylistKey(playlistKey)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_PLAYLIST_PREFIX}$playlistKey:", null)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_PLAYLIST_PREFIX) -> {
@@ -896,14 +1010,143 @@ class PlaybackService : MediaLibraryService() {
                 val playlistKey = payload.substringBefore(':')
                 val songId = payload.substringAfter(':').toLongOrNull() ?: return null
                 val songs = resolveSongsForPlaylistKey(playlistKey)
+                updateActiveSourceForPlaylistKey(playlistKey)
                 buildQueueFromGroup(songs, "${MediaBrowseTree.PLAY_PLAYLIST_PREFIX}$playlistKey:", songId)
             }
             mediaId.startsWith(MediaBrowseTree.PLAY_ALL_PREFIX) || mediaId.startsWith(MediaBrowseTree.SONG_PREFIX) -> {
                 val songId = mediaId.substringAfterLast(':').toLongOrNull() ?: return null
+                updateActiveSource(
+                    "${MediaBrowseTree.PREFIX_PLAYLIST}${MediaBrowseTree.SMART_PLAYLIST_ALL}",
+                    "All Music"
+                )
                 buildQueueFromGroup(visibleSongs, MediaBrowseTree.PLAY_ALL_PREFIX, songId)
             }
             else -> null
         }
+    }
+
+    private fun updateActiveSource(sourceKey: String, sourceLabel: String) {
+        activeSourceKey = sourceKey
+        activeSourceLabel = sourceLabel
+    }
+
+    private fun updateActiveSourceForPlaylistKey(playlistKey: String) {
+        val sourceKey = "${MediaBrowseTree.PREFIX_PLAYLIST}$playlistKey"
+        val label = VoiceSearchResolver.resolveSourceLabel(
+            sourceKey = sourceKey,
+            playlists = appContainer.playlistRepository.playlists.value,
+            visibleSongs = appContainer.localMusicRepository.getVisibleSongsSnapshot()
+        )
+        updateActiveSource(sourceKey, label)
+    }
+
+    private fun persistCurrentQueueSnapshot() {
+        val count = activePlayer.mediaItemCount
+        if (count <= 0) return
+
+        val songIds = ArrayList<Long>(count.coerceAtMost(PreferencesManager.MAX_SAVED_QUEUE_SONGS))
+        for (i in 0 until count.coerceAtMost(PreferencesManager.MAX_SAVED_QUEUE_SONGS)) {
+            val item = activePlayer.getMediaItemAt(i)
+            MediaBrowseTree.extractSongId(item)?.let { songIds.add(it) }
+        }
+        if (songIds.isEmpty()) return
+
+        val currentItem = activePlayer.currentMediaItem
+        val currentSongId = currentItem?.let { MediaBrowseTree.extractSongId(it) } ?: songIds.first()
+        val positionMs = activePlayer.currentPosition.coerceAtLeast(0L)
+        val inferredKey = currentItem?.mediaId?.let { VoiceSearchResolver.inferSourceKey(it) } ?: "custom"
+        val sourceKey = if (inferredKey != "custom") {
+            inferredKey
+        } else if (activeSourceKey.isNotBlank()) {
+            activeSourceKey
+        } else {
+            "custom"
+        }
+        val sourceLabel = if (sourceKey == activeSourceKey && activeSourceLabel.isNotBlank()) {
+            activeSourceLabel
+        } else {
+            VoiceSearchResolver.resolveSourceLabel(
+                sourceKey = sourceKey,
+                playlists = appContainer.playlistRepository.playlists.value,
+                visibleSongs = appContainer.localMusicRepository.getVisibleSongsSnapshot()
+            )
+        }
+        activeSourceKey = sourceKey
+        activeSourceLabel = sourceLabel
+
+        val snapshot = LastQueueSnapshot(
+            sourceKey = sourceKey,
+            sourceLabel = sourceLabel,
+            songIds = songIds,
+            currentSongId = currentSongId,
+            positionMs = positionMs
+        )
+        persistScope.launch {
+            appContainer.preferencesManager.setLastQueue(snapshot)
+        }
+    }
+
+    private suspend fun resolveLastQueue(): ResolvedQueue? {
+        ensureLibraryLoaded()
+        val saved = appContainer.preferencesManager.lastQueuePrefs.first()
+        val visibleSongs = appContainer.localMusicRepository.getVisibleSongsSnapshot()
+        val playlists = appContainer.playlistRepository.getPlaylistsSnapshot()
+        val favIds = appContainer.favoriteRepository.favoriteSongIdsOrdered.value
+        return VoiceSearchResolver.resolveRestoredQueue(
+            saved = saved,
+            visibleSongs = visibleSongs,
+            playlists = playlists,
+            favoriteSongIdsOrdered = favIds
+        )
+    }
+
+    private suspend fun resolveLastQueueForResumption(): MediaSession.MediaItemsWithStartPosition {
+        val resolved = resolveLastQueue()
+            ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, C.TIME_UNSET)
+        updateActiveSource(resolved.sourceKey, resolved.sourceLabel)
+        val items = resolved.songs.map { MediaBrowseTree.songToMediaItem(it, resolved.mediaIdPrefix + it.id) }
+        return MediaSession.MediaItemsWithStartPosition(items, resolved.startIndex, resolved.startPositionMs)
+    }
+
+    private suspend fun restoreLastQueueIfEmpty() {
+        if (activePlayer.mediaItemCount > 0) return
+        val restored = resolveLastQueueForResumption()
+        if (activePlayer.mediaItemCount > 0 || restored.mediaItems.isEmpty()) return
+        activePlayer.setMediaItems(restored.mediaItems, restored.startIndex, restored.startPositionMs)
+        activePlayer.prepare()
+        publishLivePlaybackSnapshot()
+        updateMediaButtonPreferences()
+    }
+
+    private suspend fun buildResumeMediaItem(): MediaItem? {
+        val resolved = resolveLastQueue() ?: return null
+        val currentSong = resolved.songs.getOrNull(resolved.startIndex)
+        return MediaBrowseTree.resumeLastPlaylistItem(
+            sourceLabel = resolved.sourceLabel,
+            currentSong = currentSong,
+            trackCount = resolved.songs.size,
+            artworkProvider = artworkProvider
+        )
+    }
+
+    private suspend fun handleVoiceSearchRequest(
+        requestMetadata: MediaItem.RequestMetadata
+    ): MediaSession.MediaItemsWithStartPosition? {
+        val visibleSongs = appContainer.localMusicRepository.getVisibleSongsSnapshot()
+        val playlists = appContainer.playlistRepository.getPlaylistsSnapshot()
+        val favIds = appContainer.favoriteRepository.favoriteSongIdsOrdered.value
+        val lastQueue = resolveLastQueue()
+        val resolved = VoiceSearchResolver.resolveVoiceSearch(
+            query = requestMetadata.searchQuery,
+            extras = requestMetadata.extras,
+            visibleSongs = visibleSongs,
+            playlists = playlists,
+            favoriteSongIdsOrdered = favIds,
+            lastQueue = lastQueue
+        ) ?: return null
+        updateActiveSource(resolved.sourceKey, resolved.sourceLabel)
+        val items = resolved.songs.map { MediaBrowseTree.songToMediaItem(it, resolved.mediaIdPrefix + it.id) }
+        return MediaSession.MediaItemsWithStartPosition(items, resolved.startIndex, resolved.startPositionMs)
     }
 
     private fun buildQueueFromGroup(
