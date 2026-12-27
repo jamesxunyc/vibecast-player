@@ -65,10 +65,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import com.cartune.player.R
 import com.cartune.player.audio.AudioBeatAnalyzer
 import com.cartune.player.cast.CastUiState
 import com.cartune.player.data.model.DiscoIntensity
@@ -108,6 +111,7 @@ fun NowPlayingScreen(
 ) {
     var showQueueSheet by remember { mutableStateOf(false) }
     val song = playbackState.currentSong
+    val context = LocalContext.current
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -116,14 +120,14 @@ fun NowPlayingScreen(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
-                        text = "Now Playing",
+                        text = stringResource(R.string.now_playing),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -132,8 +136,11 @@ fun NowPlayingScreen(
                         onClick = onOpenEqualizer,
                         label = {
                             Text(
-                                text = if (equalizerState.enabled) "EQ: ${equalizerState.activePresetName}"
-                                else "EQ: Off",
+                                text = if (equalizerState.enabled) {
+                                    stringResource(R.string.eq_badge_on, equalizerState.activePresetName)
+                                } else {
+                                    stringResource(R.string.eq_badge_off)
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -245,7 +252,7 @@ fun NowPlayingScreen(
                 AssistChip(
                     onClick = onToggleDisco,
                     label = {
-                        Text(if (discoState.enabled) "Disco: On" else "Disco: Off")
+                        Text(stringResource(if (discoState.enabled) R.string.disco_on else R.string.disco_off))
                     },
                     leadingIcon = {
                         Icon(
@@ -265,11 +272,11 @@ fun NowPlayingScreen(
                 if (discoState.enabled) {
                     AssistChip(
                         onClick = onCycleDiscoStyle,
-                        label = { Text(discoState.style.displayName) }
+                        label = { Text(discoState.style.localizedName(context)) }
                     )
                     AssistChip(
                         onClick = onToggleDiscoIntensity,
-                        label = { Text(discoState.intensity.displayName) }
+                        label = { Text(discoState.intensity.localizedName(context)) }
                     )
                 }
             }
@@ -280,7 +287,7 @@ fun NowPlayingScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = song?.title ?: "No Track Selected",
+                        text = song?.title ?: stringResource(R.string.no_track_selected),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -288,7 +295,7 @@ fun NowPlayingScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = song?.artist ?: "Pick a track from your library",
+                        text = song?.artist ?: stringResource(R.string.pick_track_hint),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -312,11 +319,10 @@ fun NowPlayingScreen(
                             } else {
                                 Icons.Rounded.FavoriteBorder
                             },
-                            contentDescription = if (isCurrentSongLiked) {
-                                "Remove from Favor list"
-                            } else {
-                                "Add to Favor list"
-                            },
+                            contentDescription = stringResource(
+                                if (isCurrentSongLiked) R.string.remove_from_favor_list
+                                else R.string.add_to_favor_list
+                            ),
                             tint = if (isCurrentSongLiked) {
                                 MaterialTheme.colorScheme.secondary
                             } else {
@@ -382,7 +388,7 @@ fun NowPlayingScreen(
                         IconButton(onClick = onToggleShuffle) {
                             Icon(
                                 Icons.Rounded.Shuffle,
-                                contentDescription = "Shuffle",
+                                contentDescription = stringResource(R.string.shuffle),
                                 tint = if (playbackState.shuffleEnabled) {
                                     MaterialTheme.colorScheme.secondary
                                 } else {
@@ -395,7 +401,7 @@ fun NowPlayingScreen(
                 IconButton(onClick = onSkipPrevious, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Rounded.SkipPrevious,
-                        contentDescription = "Previous",
+                        contentDescription = stringResource(R.string.previous),
                         modifier = Modifier.size(34.dp)
                     )
                 }
@@ -410,14 +416,14 @@ fun NowPlayingScreen(
                 ) {
                     Icon(
                         imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (playbackState.isPlaying) "Pause" else "Play",
+                        contentDescription = stringResource(if (playbackState.isPlaying) R.string.pause else R.string.play),
                         modifier = Modifier.size(36.dp)
                     )
                 }
                 IconButton(onClick = onSkipNext, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Rounded.SkipNext,
-                        contentDescription = "Next",
+                        contentDescription = stringResource(R.string.next),
                         modifier = Modifier.size(34.dp)
                     )
                 }
@@ -427,7 +433,7 @@ fun NowPlayingScreen(
                         Player.REPEAT_MODE_ALL -> Icons.Rounded.Repeat to MaterialTheme.colorScheme.secondary
                         else -> Icons.Rounded.Repeat to MaterialTheme.colorScheme.onSurfaceVariant
                     }
-                    Icon(icon, contentDescription = "Repeat mode", tint = tint)
+                    Icon(icon, contentDescription = stringResource(R.string.repeat_mode), tint = tint)
                 }
             }
 
@@ -438,11 +444,13 @@ fun NowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val repeatLabel = when (playbackState.repeatMode) {
-                    Player.REPEAT_MODE_ONE -> "Repeat: One"
-                    Player.REPEAT_MODE_ALL -> "Repeat: All"
-                    else -> "Repeat: Off"
-                }
+                val repeatLabel = stringResource(
+                    when (playbackState.repeatMode) {
+                        Player.REPEAT_MODE_ONE -> R.string.repeat_one
+                        Player.REPEAT_MODE_ALL -> R.string.repeat_all
+                        else -> R.string.repeat_off
+                    }
+                )
                 AssistChip(
                     onClick = onCycleRepeatMode,
                     label = { Text(repeatLabel, maxLines = 1) },
@@ -450,7 +458,7 @@ fun NowPlayingScreen(
                 )
                 AssistChip(
                     onClick = { showQueueSheet = true },
-                    label = { Text("Queue (${playbackState.queue.size})", maxLines = 1) },
+                    label = { Text(stringResource(R.string.queue_count_fmt, playbackState.queue.size), maxLines = 1) },
                     leadingIcon = {
                         Icon(
                             Icons.AutoMirrored.Rounded.QueueMusic,
@@ -474,14 +482,14 @@ fun NowPlayingScreen(
                     .padding(bottom = 24.dp)
             ) {
                 Text(
-                    text = "Up Next Queue",
+                    text = stringResource(R.string.up_next_queue),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
                 if (playbackState.queue.isEmpty()) {
                     Text(
-                        text = "Queue is empty.",
+                        text = stringResource(R.string.queue_empty),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 16.dp)
                     )
@@ -519,16 +527,16 @@ fun NowPlayingScreen(
                                     onClick = { onMoveQueueItem(index, index - 1) },
                                     enabled = index > 0
                                 ) {
-                                    Icon(Icons.Rounded.ArrowUpward, contentDescription = "Move up")
+                                    Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.move_up))
                                 }
                                 IconButton(
                                     onClick = { onMoveQueueItem(index, index + 1) },
                                     enabled = index < playbackState.queue.lastIndex
                                 ) {
-                                    Icon(Icons.Rounded.ArrowDownward, contentDescription = "Move down")
+                                    Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.move_down))
                                 }
                                 IconButton(onClick = { onRemoveFromQueue(index) }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Remove")
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.remove))
                                 }
                             }
                         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,8 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.cartune.player.R
 import com.cartune.player.audio.EqualizerBands
 import com.cartune.player.cast.CastUiState
 import com.cartune.player.data.model.EqualizerState
@@ -71,13 +74,19 @@ fun EqualizerScreen(
     var showSaveDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
-                        Text("Equalizer")
+                        Text(stringResource(R.string.equalizer))
                         Text(
-                            text = if (state.enabled) "Active: ${state.activePresetName}" else "Bypassed (Off)",
+                            text = if (state.enabled) {
+                                stringResource(R.string.eq_active_fmt, state.activePresetName)
+                            } else {
+                                stringResource(R.string.eq_bypassed)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (state.enabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -85,7 +94,7 @@ fun EqualizerScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 actions = {
@@ -111,7 +120,10 @@ fun EqualizerScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
                 ) {
                     Text(
-                        text = "Casting to ${castState.deviceName ?: "Chromecast"}: Equalizer DSP applies to phone, Bluetooth, and Android Auto playback. Chromecast streams audio directly to the receiver.",
+                        text = stringResource(
+                            R.string.eq_cast_notice_fmt,
+                            castState.deviceName ?: "Chromecast"
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(12.dp)
@@ -120,7 +132,7 @@ fun EqualizerScreen(
             }
 
             Text(
-                text = "Presets (Synced with Android Auto)",
+                text = stringResource(R.string.eq_presets_header),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -143,7 +155,7 @@ fun EqualizerScreen(
                                 ) {
                                     Icon(
                                         Icons.Rounded.Close,
-                                        contentDescription = "Delete preset",
+                                        contentDescription = stringResource(R.string.eq_delete_preset),
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -163,7 +175,7 @@ fun EqualizerScreen(
                 ) {
                     Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Save Preset")
+                    Text(stringResource(R.string.eq_save_preset))
                 }
                 OutlinedButton(
                     onClick = onResetFlat,
@@ -171,7 +183,7 @@ fun EqualizerScreen(
                 ) {
                     Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Reset Flat")
+                    Text(stringResource(R.string.eq_reset_flat))
                 }
             }
 
@@ -183,7 +195,7 @@ fun EqualizerScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Preamp Gain", fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.eq_preamp_gain), fontWeight = FontWeight.Medium)
                         Text(
                             text = formatDb(state.preampDb),
                             color = MaterialTheme.colorScheme.secondary,
@@ -203,7 +215,7 @@ fun EqualizerScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "10-Band Equalizer (-12 dB to +12 dB)",
+                        text = stringResource(R.string.eq_band_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(bottom = 12.dp)
@@ -254,9 +266,9 @@ fun EqualizerScreen(
 
     if (showSaveDialog) {
         TextInputDialog(
-            title = "Save Equalizer Preset",
-            label = "Preset name",
-            confirmLabel = "Save",
+            title = stringResource(R.string.eq_save_dialog_title),
+            label = stringResource(R.string.eq_preset_name_label),
+            confirmLabel = stringResource(R.string.save),
             onDismiss = { showSaveDialog = false },
             onConfirm = { name ->
                 onSaveCustomPreset(name)

@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeCast Player</string>
+    <string name="disco_car_app_label">VibeCast Disco</string>
+
+    <!-- Language picker -->
+    <string name="language">Langue</string>
+    <string name="language_system_default">Par défaut du système</string>
+    <string name="select_language">Choisir la langue</string>
+
+    <!-- Common -->
+    <string name="back">Retour</string>
+    <string name="close">Fermer</string>
+    <string name="cancel">Annuler</string>
+    <string name="save">Enregistrer</string>
+    <string name="create">Créer</string>
+    <string name="rename">Renommer</string>
+    <string name="delete">Supprimer</string>
+    <string name="play">Lire</string>
+    <string name="pause">Pause</string>
+    <string name="next">Suivant</string>
+    <string name="previous">Précédent</string>
+    <string name="play_all">Tout lire</string>
+    <string name="unknown_artist">Artiste inconnu</string>
+    <string name="track_count_fmt">%1$d titres</string>
+    <string name="folder_count_fmt">%1$d dossiers</string>
+    <string name="album_count_fmt">%1$d albums</string>
+    <string name="artist_count_fmt">%1$d artistes</string>
+    <string name="playlist_count_fmt">%1$d playlists</string>
+    <string name="liked_track_count_fmt">%1$d titres aimés</string>
+    <string name="selected_count_fmt">%1$d sélectionné(s)</string>
+
+    <!-- Library Screen -->
+    <string name="library_subtitle_default">%1$s • Local • Auto • Cast</string>
+    <string name="library_subtitle_eq">%1$s • EQ : %2$s</string>
+    <string name="search_placeholder">Rechercher titres, dossiers…</string>
+    <string name="clear_search">Effacer la recherche</string>
+    <string name="clear_selection">Effacer la sélection</string>
+    <string name="play_selected">Lire la sélection</string>
+    <string name="queue_selected">Ajouter à la file</string>
+    <string name="add_to_playlist">Ajouter à une playlist</string>
+    <string name="delete_selected">Supprimer la sélection</string>
+    <string name="manage_folders">Gérer les dossiers</string>
+    <string name="rescan_library">Analyser la bibliothèque</string>
+    <string name="more_options">Plus d\'options</string>
+    <string name="select_all">Tout sélectionner</string>
+
+    <!-- Tabs -->
+    <string name="tab_folders">Dossiers</string>
+    <string name="tab_songs">Titres</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artistes</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_all">Tout</string>
+    <string name="tab_library">Bibliothèque</string>
+    <string name="tab_eq_disco">EQ &amp; Disco</string>
+    <string name="library_tab_subtitle">Dossiers, Albums, Artistes, Playlists, Tout</string>
+
+    <!-- Permissions & Empty States -->
+    <string name="permission_title">Accès audio requis</string>
+    <string name="permission_body">Autorisez VibeCast Player à analyser vos dossiers musicaux locaux pour lire, organiser, diffuser et écouter sur Android Auto.</string>
+    <string name="grant_permission">Autoriser</string>
+    <string name="folder_empty">Aucun titre visible dans ce dossier.</string>
+    <string name="no_folders_found">Aucun dossier trouvé.</string>
+    <string name="no_tracks_found">Aucun titre musical trouvé.</string>
+    <string name="no_albums_found">Aucun album trouvé.</string>
+    <string name="no_artists_found">Aucun artiste trouvé.</string>
+    <string name="favor_empty">Aucun favori pour l\'instant. Appuyez sur le cœur sur un titre ou dans Android Auto.</string>
+    <string name="playlist_empty">Cette playlist est vide.</string>
+
+    <!-- Folder / Track / Playlist Actions -->
+    <string name="play_folder">Lire le dossier</string>
+    <string name="play_album">Lire l\'album</string>
+    <string name="play_artist">Lire l\'artiste</string>
+    <string name="play_playlist">Lire la playlist</string>
+    <string name="play_favor_list">Lire les favoris</string>
+    <string name="folder_options">Options du dossier</string>
+    <string name="track_options">Options du titre</string>
+    <string name="playlist_options">Options de la playlist</string>
+    <string name="hide_folder">Masquer de la bibliothèque</string>
+    <string name="play_next">Lire ensuite</string>
+    <string name="add_to_queue">Ajouter à la file</string>
+    <string name="add_to_favor_list">Ajouter aux favoris</string>
+    <string name="remove_from_favor_list">Retirer des favoris</string>
+    <string name="in_favor_list">Dans les favoris</string>
+    <string name="rename_file">Renommer le fichier</string>
+    <string name="file_details">Détails du fichier</string>
+    <string name="delete_file">Supprimer le fichier</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="remove">Retirer</string>
+    <string name="remove_from_playlist">Retirer de la playlist</string>
+
+    <!-- Playlists -->
+    <string name="favor_list">Favoris</string>
+    <string name="recently_added">Ajouts récents</string>
+    <string name="all_music">Toute la musique</string>
+    <string name="new_playlist">Nouvelle playlist</string>
+    <string name="rename_playlist">Renommer la playlist</string>
+    <string name="playlist_name">Nom de la playlist</string>
+    <string name="no_playlists_yet">Aucune playlist. Créez-en une ci-dessous.</string>
+    <string name="your_playlists">Vos playlists</string>
+
+    <!-- Dialogs -->
+    <string name="rename_audio_file">Renommer le fichier audio</string>
+    <string name="file_name_label">Nom du fichier (extension conservée)</string>
+    <string name="delete_audio_title">Supprimer l\'audio</string>
+    <string name="delete_single_msg">Supprimer définitivement « %1$s » du stockage ?</string>
+    <string name="delete_multi_msg">Supprimer définitivement %1$d fichiers audio du stockage ?</string>
+    <string name="detail_title">Titre</string>
+    <string name="detail_artist">Artiste</string>
+    <string name="detail_album">Album</string>
+    <string name="detail_file_name">Nom du fichier</string>
+    <string name="detail_folder">Dossier</string>
+    <string name="detail_duration">Durée</string>
+    <string name="detail_size">Taille</string>
+    <string name="detail_format">Format</string>
+    <string name="manage_folders_title">Gérer les dossiers visibles</string>
+    <string name="manage_folders_desc">Masquez des dossiers (enregistrements, téléchargements) de la bibliothèque et d\'Android Auto.</string>
+    <string name="folder_hidden">Masqué</string>
+    <string name="folder_visible">Visible</string>
+
+    <!-- Now Playing -->
+    <string name="now_playing">Lecture en cours</string>
+    <string name="no_track_selected">Aucun titre sélectionné</string>
+    <string name="pick_track_hint">Choisissez un titre dans la bibliothèque</string>
+    <string name="shuffle">Aléatoire</string>
+    <string name="shuffle_on">Aléatoire : Activé</string>
+    <string name="shuffle_off">Aléatoire : Désactivé</string>
+    <string name="repeat_mode">Mode répétition</string>
+    <string name="repeat_off">Répéter : Non</string>
+    <string name="repeat_all">Répéter : Tout</string>
+    <string name="repeat_one">Répéter : Un</string>
+    <string name="like">J\'aime</string>
+    <string name="liked_favor_list">Aimé (Favoris)</string>
+    <string name="queue_count_fmt">File (%1$d)</string>
+    <string name="up_next_queue">À suivre</string>
+    <string name="queue_empty">La file d\'attente est vide.</string>
+
+    <!-- Equalizer -->
+    <string name="equalizer">Égaliseur</string>
+    <string name="eq_on">Égaliseur : Activé</string>
+    <string name="eq_off">Égaliseur : Désactivé</string>
+    <string name="eq_badge_on">EQ : %1$s</string>
+    <string name="eq_badge_off">EQ : Désactivé</string>
+    <string name="eq_active_fmt">Actif : %1$s</string>
+    <string name="eq_bypassed">Désactivé</string>
+    <string name="eq_presets_header">Préréglages (synchronisés avec Android Auto)</string>
+    <string name="eq_save_preset">Enregistrer</string>
+    <string name="eq_reset_flat">Plat</string>
+    <string name="eq_preamp_gain">Gain préampli</string>
+    <string name="eq_band_title">Égaliseur 10 bandes (-12 dB à +12 dB)</string>
+    <string name="eq_save_dialog_title">Enregistrer le préréglage</string>
+    <string name="eq_preset_name_label">Nom du préréglage</string>
+    <string name="eq_delete_preset">Supprimer le préréglage</string>
+    <string name="eq_active">Actif</string>
+    <string name="eq_tap_to_apply">Appuyer pour appliquer</string>
+    <string name="eq_tap_to_toggle_fmt">Appuyer pour basculer (%1$s)</string>
+    <string name="eq_cast_notice_fmt">Diffusion sur %1$s : l\'égaliseur DSP s\'applique au téléphone, Bluetooth et Android Auto.</string>
+
+    <!-- Disco -->
+    <string name="disco_on">Disco : Activé</string>
+    <string name="disco_off">Disco : Désactivé</string>
+    <string name="disco_effects_on">Effets Disco : Activés</string>
+    <string name="disco_effects_off">Effets Disco : Désactivés</string>
+    <string name="disco_style_fmt">Style Disco : %1$s</string>
+    <string name="disco_style_hint">Appuyer pour changer de style</string>
+    <string name="disco_intensity_fmt">Intensité : %1$s</string>
+    <string name="disco_intensity_hint">Appuyer pour Ambiance / Fête</string>
+    <string name="disco_style_ball">Boule Disco</string>
+    <string name="disco_style_glow">Halo Ambiant</string>
+    <string name="disco_style_rings">Anneaux Néon</string>
+    <string name="disco_intensity_ambient">Ambiance</string>
+    <string name="disco_intensity_party">Fête</string>
+    <string name="disco_paused_fmt">En pause • %1$s • %2$s</string>
+    <string name="disco_live_fmt">En direct • %1$s • %2$s</string>
+    <string name="disco_car_hint_on">Désactivez Disco pour restaurer la pochette</string>
+    <string name="disco_car_hint_off">Activez Disco pour lancer les lumières</string>
+
+    <!-- Android Auto Resumption -->
+    <string name="last_playlist">Dernière playlist</string>
+    <string name="resume_fmt">Reprendre : %1$s</string>
+
+    <!-- Cast -->
+    <string name="casting_to_fmt">Diffusion sur %1$s</string>
+    <string name="casting_to_chromecast">Diffusion sur Chromecast</string>
+
+    <!-- Short audio filter -->
+    <string name="skip_short_audio">Ignorer les audios courts</string>
+    <string name="skip_short_audio_desc">Ignore les bruitages et extraits plus courts que la durée définie lors de l\'analyse.</string>
+    <string name="skip_short_audio_off">Désactivé (tout afficher)</string>
+    <string name="skip_short_audio_active_fmt">Moins de %1$d s ignorés (%2$d masqué(s))</string>
+    <string name="skip_short_audio_seconds_label">Durée minimale (secondes)</string>
+    <string name="skip_short_audio_preset_off">Non</string>
+    <string name="skip_short_audio_preset_sec_fmt">%1$ds</string>
+    <string name="skip_short_audio_apply">Appliquer</string>
+
+    <!-- Android Auto volume cap -->
+    <string name="auto_volume">Volume Auto</string>
+    <string name="auto_volume_desc" formatted="false">Réduit uniquement le volume musical de VibeCast sur Android Auto afin que le guidage reste plus fort. Reste à 100% sur téléphone.</string>
+    <string name="auto_volume_item_off" formatted="false">Volume Auto : 100% (Désactivé)</string>
+    <string name="auto_volume_item_fmt">Volume Auto : %1$d%%</string>
+    <string name="auto_volume_cycle_hint" formatted="false">Appuyer pour changer (100% / 85% / 70% / 50% / 30%)</string>
+    <string name="auto_volume_status_off" formatted="false">Désactivé (100% plein volume)</string>
+    <string name="auto_volume_status_active_fmt">Actif sur Android Auto (%1$d%%)</string>
+    <string name="auto_volume_status_standby_fmt">Veille : %1$d%% sur Auto (100%% téléphone)</string>
+</resources>

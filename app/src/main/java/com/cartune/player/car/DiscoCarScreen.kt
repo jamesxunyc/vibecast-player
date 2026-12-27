@@ -28,6 +28,7 @@ import com.cartune.player.CarTuneApplication
 import com.cartune.player.R
 import com.cartune.player.audio.AudioBeatAnalyzer
 import com.cartune.player.data.model.DiscoIntensity
+import com.cartune.player.data.model.localizedContext
 import com.cartune.player.disco.DiscoCanvasDrawer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -150,18 +151,21 @@ class DiscoCarScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
     }
 
     override fun onGetTemplate(): Template {
+        val ctx = carContext.localizedContext()
         val discoState = appContainer.discoRepository.state.value
         val playback = appContainer.livePlaybackState.value
+        val styleName = discoState.style.localizedName(ctx)
+        val intensityName = discoState.intensity.localizedName(ctx)
 
         val header = Header.Builder()
-            .setTitle("VibeCast Disco")
+            .setTitle(ctx.getString(R.string.disco_car_app_label))
             .setStartHeaderAction(Action.APP_ICON)
             .build()
 
         val statusLabel = when {
-            !discoState.enabled -> "Disco: Off • ${discoState.style.displayName}"
-            playback.isPlaying -> "Live • ${discoState.style.displayName} • ${discoState.intensity.displayName}"
-            else -> "Paused • ${discoState.style.displayName} • ${discoState.intensity.displayName}"
+            !discoState.enabled -> "${ctx.getString(R.string.disco_off)} • $styleName"
+            playback.isPlaying -> ctx.getString(R.string.disco_live_fmt, styleName, intensityName)
+            else -> ctx.getString(R.string.disco_paused_fmt, styleName, intensityName)
         }
 
         val pane = Pane.Builder()
@@ -175,14 +179,16 @@ class DiscoCarScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
                 Row.Builder()
                     .setTitle(statusLabel)
                     .addText(
-                        if (discoState.enabled) "Tap Disco Off to restore track art"
-                        else "Tap Disco On to start light show"
+                        ctx.getString(
+                            if (discoState.enabled) R.string.disco_car_hint_on
+                            else R.string.disco_car_hint_off
+                        )
                     )
                     .build()
             )
             .addAction(
                 Action.Builder()
-                    .setTitle(if (discoState.enabled) "Disco: On" else "Disco: Off")
+                    .setTitle(ctx.getString(if (discoState.enabled) R.string.disco_on else R.string.disco_off))
                     .setIcon(
                         CarIcon.Builder(
                             IconCompat.createWithResource(
@@ -199,7 +205,7 @@ class DiscoCarScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
             )
             .addAction(
                 Action.Builder()
-                    .setTitle(if (playback.isPlaying) "Pause" else "Play")
+                    .setTitle(ctx.getString(if (playback.isPlaying) R.string.pause else R.string.play))
                     .setOnClickListener {
                         appContainer.onTogglePlayPauseFromCar?.invoke()
                     }
@@ -210,7 +216,7 @@ class DiscoCarScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
         val actionStrip = ActionStrip.Builder()
             .addAction(
                 Action.Builder()
-                    .setTitle(discoState.style.displayName)
+                    .setTitle(styleName)
                     .setOnClickListener {
                         appContainer.discoRepository.cycleStyle()
                         invalidate()
@@ -219,7 +225,7 @@ class DiscoCarScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
             )
             .addAction(
                 Action.Builder()
-                    .setTitle(discoState.intensity.displayName)
+                    .setTitle(intensityName)
                     .setOnClickListener {
                         appContainer.discoRepository.toggleIntensity()
                         invalidate()

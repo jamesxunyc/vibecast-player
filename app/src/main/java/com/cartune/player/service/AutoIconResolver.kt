@@ -1,5 +1,6 @@
 package com.cartune.player.service
 
+import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.media3.common.Player
 import com.cartune.player.R
@@ -16,11 +17,11 @@ object AutoIconResolver {
         }
     }
 
-    fun repeatDisplayName(repeatMode: Int): String {
+    fun repeatDisplayName(repeatMode: Int, context: Context? = null): String {
         return when (repeatMode) {
-            Player.REPEAT_MODE_ALL -> "Repeat: All"
-            Player.REPEAT_MODE_ONE -> "Repeat: One"
-            else -> "Repeat: Off"
+            Player.REPEAT_MODE_ALL -> context?.getString(R.string.repeat_all) ?: "Repeat: All"
+            Player.REPEAT_MODE_ONE -> context?.getString(R.string.repeat_one) ?: "Repeat: One"
+            else -> context?.getString(R.string.repeat_off) ?: "Repeat: Off"
         }
     }
 
@@ -44,8 +45,12 @@ object AutoIconResolver {
         return if (shuffleEnabled) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off
     }
 
-    fun shuffleDisplayName(shuffleEnabled: Boolean): String {
-        return if (shuffleEnabled) "Shuffle: On" else "Shuffle: Off"
+    fun shuffleDisplayName(shuffleEnabled: Boolean, context: Context? = null): String {
+        return if (shuffleEnabled) {
+            context?.getString(R.string.shuffle_on) ?: "Shuffle: On"
+        } else {
+            context?.getString(R.string.shuffle_off) ?: "Shuffle: Off"
+        }
     }
 
     @DrawableRes
@@ -53,8 +58,12 @@ object AutoIconResolver {
         return if (isLiked) R.drawable.ic_like_on else R.drawable.ic_like_off
     }
 
-    fun likeDisplayName(isLiked: Boolean): String {
-        return if (isLiked) "Liked (Favor list)" else "Like"
+    fun likeDisplayName(isLiked: Boolean, context: Context? = null): String {
+        return if (isLiked) {
+            context?.getString(R.string.liked_favor_list) ?: "Liked (Favor list)"
+        } else {
+            context?.getString(R.string.like) ?: "Like"
+        }
     }
 
     @DrawableRes
@@ -72,17 +81,22 @@ object AutoIconResolver {
         }
     }
 
-    fun eqBadgeLabel(eqState: EqualizerState): String {
+    fun eqBadgeLabel(eqState: EqualizerState, context: Context? = null): String {
         return if (eqState.enabled) {
-            "EQ: ${eqState.activePresetName}"
+            context?.getString(R.string.eq_badge_on, eqState.activePresetName) ?: "EQ: ${eqState.activePresetName}"
         } else {
-            "EQ: Off"
+            context?.getString(R.string.eq_badge_off) ?: "EQ: Off"
         }
     }
 
-    fun formatArtistWithEq(artist: CharSequence?, eqState: EqualizerState): String {
-        val baseArtist = artist?.toString()?.takeIf { it.isNotBlank() } ?: "Unknown Artist"
-        val suffix = eqBadgeLabel(eqState)
+    fun formatArtistWithEq(
+        artist: CharSequence?,
+        eqState: EqualizerState,
+        context: Context? = null
+    ): String {
+        val baseArtist = artist?.toString()?.takeIf { it.isNotBlank() }
+            ?: (context?.getString(R.string.unknown_artist) ?: "Unknown Artist")
+        val suffix = eqBadgeLabel(eqState, context)
         return "$baseArtist • $suffix"
     }
 }

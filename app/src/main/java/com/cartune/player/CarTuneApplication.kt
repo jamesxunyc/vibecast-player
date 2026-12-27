@@ -30,12 +30,15 @@ class AppContainer(application: Application) {
     val equalizerAudioProcessor: EqualizerAudioProcessor = EqualizerAudioProcessor(audioBeatAnalyzer)
     val discoRepository: DiscoRepository = DiscoRepository(preferencesManager)
     val livePlaybackState = MutableStateFlow(LivePlaybackSnapshot())
+    val autoVolumePercent = MutableStateFlow(PreferencesManager.DEFAULT_AUTO_VOLUME_PERCENT)
+    val isAndroidAutoConnected = MutableStateFlow(false)
     @Volatile
     var onTogglePlayPauseFromCar: (() -> Unit)? = null
 
     val localMusicRepository: LocalMusicRepository = LocalMusicRepository(
         context = application,
-        excludedFolderDao = database.excludedFolderDao()
+        excludedFolderDao = database.excludedFolderDao(),
+        preferencesManager = preferencesManager
     )
 
     val playlistRepository: PlaylistRepository = PlaylistRepository(

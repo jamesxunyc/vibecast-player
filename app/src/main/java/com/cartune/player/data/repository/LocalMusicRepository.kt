@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.MediaStore
 import com.cartune.player.data.local.db.ExcludedFolderDao
 import com.cartune.player.data.local.db.ExcludedFolderEntity
+import com.cartune.player.data.local.prefs.PreferencesManager
 import com.cartune.player.data.model.MusicFolder
 import com.cartune.player.data.model.Song
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -25,7 +27,8 @@ import java.io.File
 
 class LocalMusicRepository(
     private val context: Context,
-    private val excludedFolderDao: ExcludedFolderDao
+    private val excludedFolderDao: ExcludedFolderDao,
+    private val preferencesManager: PreferencesManager
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -33,6 +36,8 @@ class LocalMusicRepository(
     val allSongs: StateFlow<List<Song>> = _allSongs.asStateFlow()
 
     private val _excludedSnapshot = MutableStateFlow<Set<String>>(emptySet())
+    private val _minDurationSec = MutableStateFlow(0)
+    val minDurationSec: StateFlow<Int> = _minDurationSec.asStateFlow()
 
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
@@ -43,21 +48,37 @@ class LocalMusicRepository(
 
     val allFolders: StateFlow<List<MusicFolder>> = combine(
         _allSongs,
-        excludedFolderPaths
-    ) { songs, excluded ->
-        PlaybackLogic.buildFolders(songs, excluded)
+        excludedFolderPaths,
+        _minDurationSec
+    ) { songs, excluded, minSec ->
+        PlaybackLogic.buildFolders(PlaybackLogic.filterByMinDuration(songs, minSec), excluded)
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     val visibleSongs: StateFlow<List<Song>> = combine(
         _allSongs,
-        excludedFolderPaths
-    ) { songs, excluded ->
-        PlaybackLogic.filterVisibleSongs(songs, excluded)
+        excludedFolderPaths,
+        _minDurationSec
+    ) { songs, excluded, minSec ->
+        PlaybackLogic.filterVisibleSongs(PlaybackLogic.filterByMinDuration(songs, minSec), excluded)
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     val visibleFolders: StateFlow<List<MusicFolder>> = allFolders
         .map { folders -> folders.filterNot { it.isExcluded } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    init {
+        scope.launch {
+            _minDurationSec.value = preferencesManager.minDurationSec.first()
+        }
+    }
+
+    fun setMinDurationSec(seconds: Int) {
+        val clamped = seconds.coerceIn(0, PreferencesManager.MAX_MIN_DURATION_SEC)
+        _minDurationSec.value = clamped
+        scope.launch {
+            preferencesManager.setMinDurationSec(clamped)
+        }
+    }
 
     fun refresh() {
         scope.launch {
@@ -72,6 +93,9 @@ class LocalMusicRepository(
                 excludedFolderDao.getAllOnce().map { it.folderPath }.toSet()
             }
             _excludedSnapshot.value = excluded
+            _minDurationSec.value = withContext(Dispatchers.IO) {
+                preferencesManager.minDurationSec.first()
+            }
             val scanned = withContext(Dispatchers.IO) { queryMediaStoreAudio() }
             _allSongs.value = scanned
         } finally {
@@ -90,11 +114,13 @@ class LocalMusicRepository(
     }
 
     fun getVisibleSongsSnapshot(): List<Song> {
-        return PlaybackLogic.filterVisibleSongs(_allSongs.value, _excludedSnapshot.value)
+        val durationFiltered = PlaybackLogic.filterByMinDuration(_allSongs.value, _minDurationSec.value)
+        return PlaybackLogic.filterVisibleSongs(durationFiltered, _excludedSnapshot.value)
     }
 
     fun getVisibleFoldersSnapshot(): List<MusicFolder> {
-        return PlaybackLogic.buildFolders(_allSongs.value, _excludedSnapshot.value)
+        val durationFiltered = PlaybackLogic.filterByMinDuration(_allSongs.value, _minDurationSec.value)
+        return PlaybackLogic.buildFolders(durationFiltered, _excludedSnapshot.value)
             .filterNot { it.isExcluded }
     }
 

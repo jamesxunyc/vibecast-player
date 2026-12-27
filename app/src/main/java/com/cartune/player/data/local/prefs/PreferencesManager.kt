@@ -62,6 +62,8 @@ class PreferencesManager(private val context: Context) {
         val LAST_QUEUE_SONG_IDS_CSV = stringPreferencesKey("last_queue_song_ids_csv")
         val LAST_QUEUE_CURRENT_SONG_ID = longPreferencesKey("last_queue_current_song_id")
         val LAST_QUEUE_POSITION_MS = longPreferencesKey("last_queue_position_ms")
+        val MIN_DURATION_SEC = intPreferencesKey("min_duration_sec")
+        val AUTO_VOLUME_PERCENT = intPreferencesKey("auto_volume_percent")
     }
 
     val eqPrefs: Flow<EqPrefsSnapshot> = context.dataStore.data.map { prefs ->
@@ -96,6 +98,15 @@ class PreferencesManager(private val context: Context) {
             currentSongId = prefs[Keys.LAST_QUEUE_CURRENT_SONG_ID] ?: -1L,
             positionMs = (prefs[Keys.LAST_QUEUE_POSITION_MS] ?: 0L).coerceAtLeast(0L)
         )
+    }
+
+    val minDurationSec: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[Keys.MIN_DURATION_SEC] ?: 0).coerceIn(0, MAX_MIN_DURATION_SEC)
+    }
+
+    val autoVolumePercent: Flow<Int> = context.dataStore.data.map { prefs ->
+        (prefs[Keys.AUTO_VOLUME_PERCENT] ?: DEFAULT_AUTO_VOLUME_PERCENT)
+            .coerceIn(MIN_AUTO_VOLUME_PERCENT, DEFAULT_AUTO_VOLUME_PERCENT)
     }
 
     suspend fun setEqState(
@@ -158,8 +169,25 @@ class PreferencesManager(private val context: Context) {
         }
     }
 
+    suspend fun setMinDurationSec(seconds: Int) {
+        val clamped = seconds.coerceIn(0, MAX_MIN_DURATION_SEC)
+        context.dataStore.edit { prefs ->
+            prefs[Keys.MIN_DURATION_SEC] = clamped
+        }
+    }
+
+    suspend fun setAutoVolumePercent(percent: Int) {
+        val clamped = percent.coerceIn(MIN_AUTO_VOLUME_PERCENT, DEFAULT_AUTO_VOLUME_PERCENT)
+        context.dataStore.edit { prefs ->
+            prefs[Keys.AUTO_VOLUME_PERCENT] = clamped
+        }
+    }
+
     companion object {
         const val MAX_SAVED_QUEUE_SONGS = 500
+        const val MAX_MIN_DURATION_SEC = 300
+        const val MIN_AUTO_VOLUME_PERCENT = 10
+        const val DEFAULT_AUTO_VOLUME_PERCENT = 100
 
         fun parseSongIdsCsv(csv: String?): List<Long> {
             if (csv.isNullOrBlank()) return emptyList()

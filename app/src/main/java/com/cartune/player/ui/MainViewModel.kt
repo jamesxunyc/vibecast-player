@@ -57,8 +57,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val fileOperationsManager = container.fileOperationsManager
 
     val visibleSongs: StateFlow<List<Song>> = localMusicRepository.visibleSongs
+    val allSongs: StateFlow<List<Song>> = localMusicRepository.allSongs
     val allFolders: StateFlow<List<MusicFolder>> = localMusicRepository.allFolders
     val visibleFolders: StateFlow<List<MusicFolder>> = localMusicRepository.visibleFolders
+    val minDurationSec: StateFlow<Int> = localMusicRepository.minDurationSec
+    val autoVolumePercent: StateFlow<Int> = container.autoVolumePercent
+    val isAndroidAutoConnected: StateFlow<Boolean> = container.isAndroidAutoConnected
     val playlists: StateFlow<List<Playlist>> = playlistRepository.playlists
     val favoriteSongIds: StateFlow<Set<Long>> = favoriteRepository.favoriteSongIds
     val favoriteSongIdsOrdered: StateFlow<List<Long>> = favoriteRepository.favoriteSongIdsOrdered
@@ -295,6 +299,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _snackbarMessages.tryEmit(
                 if (excluded) "Folder hidden from library" else "Folder restored to library"
             )
+        }
+    }
+
+    fun setMinDurationSec(seconds: Int) {
+        localMusicRepository.setMinDurationSec(seconds)
+    }
+
+    fun setAutoVolumePercent(percent: Int) {
+        val clamped = percent.coerceIn(
+            com.cartune.player.data.local.prefs.PreferencesManager.MIN_AUTO_VOLUME_PERCENT,
+            com.cartune.player.data.local.prefs.PreferencesManager.DEFAULT_AUTO_VOLUME_PERCENT
+        )
+        container.autoVolumePercent.value = clamped
+        viewModelScope.launch {
+            container.preferencesManager.setAutoVolumePercent(clamped)
         }
     }
 

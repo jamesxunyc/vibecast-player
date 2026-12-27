@@ -1,5 +1,6 @@
 package com.cartune.player.service
 
+import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.MediaMetadata
@@ -11,7 +12,8 @@ import com.cartune.player.data.model.EqualizerState
 class EqMetadataPlayer(
     exoPlayer: Player,
     private val eqStateProvider: () -> EqualizerState,
-    private val discoArtworkProvider: () -> ByteArray? = { null }
+    private val discoArtworkProvider: () -> ByteArray? = { null },
+    private val contextProvider: () -> Context? = { null }
 ) : ForwardingSimpleBasePlayer(exoPlayer) {
 
     override fun getState(): State {
@@ -23,10 +25,11 @@ class EqMetadataPlayer(
         }
 
         val eqState = eqStateProvider()
-        val eqLabel = AutoIconResolver.eqBadgeLabel(eqState)
+        val ctx = contextProvider()
+        val eqLabel = AutoIconResolver.eqBadgeLabel(eqState, ctx)
         val itemData = playlist[currentIdx]
         val baseMeta = itemData.mediaMetadata ?: itemData.mediaItem.mediaMetadata
-        val enrichedArtist = AutoIconResolver.formatArtistWithEq(baseMeta.artist, eqState)
+        val enrichedArtist = AutoIconResolver.formatArtistWithEq(baseMeta.artist, eqState, ctx)
 
         val enrichedMetaBuilder = baseMeta.buildUpon()
             .setArtist(enrichedArtist)

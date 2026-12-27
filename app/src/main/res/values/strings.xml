@@ -2,4 +2,206 @@
 <resources>
     <string name="app_name">VibeCast Player</string>
     <string name="disco_car_app_label">VibeCast Disco</string>
+
+    <!-- Language picker -->
+    <string name="language">Language</string>
+    <string name="language_system_default">System Default</string>
+    <string name="select_language">Select Language</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="create">Create</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="play_all">Play All</string>
+    <string name="unknown_artist">Unknown Artist</string>
+    <string name="track_count_fmt">%1$d tracks</string>
+    <string name="folder_count_fmt">%1$d folders</string>
+    <string name="album_count_fmt">%1$d albums</string>
+    <string name="artist_count_fmt">%1$d artists</string>
+    <string name="playlist_count_fmt">%1$d playlists</string>
+    <string name="liked_track_count_fmt">%1$d liked tracks</string>
+    <string name="selected_count_fmt">%1$d selected</string>
+
+    <!-- Library Screen -->
+    <string name="library_subtitle_default">%1$s • Local • Auto • Cast</string>
+    <string name="library_subtitle_eq">%1$s • EQ: %2$s</string>
+    <string name="search_placeholder">Search songs, folders, albums…</string>
+    <string name="clear_search">Clear search</string>
+    <string name="clear_selection">Clear selection</string>
+    <string name="play_selected">Play selected</string>
+    <string name="queue_selected">Queue selected</string>
+    <string name="add_to_playlist">Add to Playlist</string>
+    <string name="delete_selected">Delete selected</string>
+    <string name="manage_folders">Manage Folders</string>
+    <string name="rescan_library">Rescan Library</string>
+    <string name="more_options">More options</string>
+    <string name="select_all">Select all</string>
+
+    <!-- Tabs -->
+    <string name="tab_folders">Folders</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_all">All</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_eq_disco">EQ &amp; Disco</string>
+    <string name="library_tab_subtitle">Folders, Albums, Artists, Playlists, All</string>
+
+    <!-- Permissions & Empty States -->
+    <string name="permission_title">Audio Access Required</string>
+    <string name="permission_body">Allow VibeCast Player to scan your local music folders so you can play, organize, cast, and stream tracks in Android Auto.</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="folder_empty">This folder has no visible tracks.</string>
+    <string name="no_folders_found">No folders found yet.</string>
+    <string name="no_tracks_found">No music tracks found.</string>
+    <string name="no_albums_found">No albums found.</string>
+    <string name="no_artists_found">No artists found.</string>
+    <string name="favor_empty">No liked songs yet. Tap the heart icon on any track or in Android Auto.</string>
+    <string name="playlist_empty">This playlist is empty.</string>
+
+    <!-- Folder / Track / Playlist Actions -->
+    <string name="play_folder">Play folder</string>
+    <string name="play_album">Play album</string>
+    <string name="play_artist">Play artist</string>
+    <string name="play_playlist">Play playlist</string>
+    <string name="play_favor_list">Play Favor list</string>
+    <string name="folder_options">Folder options</string>
+    <string name="track_options">Track options</string>
+    <string name="playlist_options">Playlist options</string>
+    <string name="hide_folder">Hide folder from library</string>
+    <string name="play_next">Play Next</string>
+    <string name="add_to_queue">Add to Queue</string>
+    <string name="add_to_favor_list">Add to Favor list</string>
+    <string name="remove_from_favor_list">Remove from Favor list</string>
+    <string name="in_favor_list">In Favor list</string>
+    <string name="rename_file">Rename File</string>
+    <string name="file_details">File Details</string>
+    <string name="delete_file">Delete File</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="remove">Remove</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+
+    <!-- Playlists -->
+    <string name="favor_list">Favor list</string>
+    <string name="recently_added">Recently Added</string>
+    <string name="all_music">All Music</string>
+    <string name="new_playlist">New Playlist</string>
+    <string name="rename_playlist">Rename Playlist</string>
+    <string name="playlist_name">Playlist name</string>
+    <string name="no_playlists_yet">No playlists yet. Create one below.</string>
+    <string name="your_playlists">Your Playlists</string>
+
+    <!-- Dialogs -->
+    <string name="rename_audio_file">Rename Audio File</string>
+    <string name="file_name_label">File name (extension preserved)</string>
+    <string name="delete_audio_title">Delete Audio</string>
+    <string name="delete_single_msg">Permanently delete \"%1$s\" from device storage?</string>
+    <string name="delete_multi_msg">Permanently delete %1$d audio files from device storage?</string>
+    <string name="detail_title">Title</string>
+    <string name="detail_artist">Artist</string>
+    <string name="detail_album">Album</string>
+    <string name="detail_file_name">File Name</string>
+    <string name="detail_folder">Folder</string>
+    <string name="detail_duration">Duration</string>
+    <string name="detail_size">Size</string>
+    <string name="detail_format">Format</string>
+    <string name="manage_folders_title">Manage Visible Folders</string>
+    <string name="manage_folders_desc">Hide folders like voice recordings or downloads from your library and Android Auto.</string>
+    <string name="folder_hidden">Hidden</string>
+    <string name="folder_visible">Visible</string>
+
+    <!-- Now Playing -->
+    <string name="now_playing">Now Playing</string>
+    <string name="no_track_selected">No Track Selected</string>
+    <string name="pick_track_hint">Pick a track from your library</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="shuffle_on">Shuffle: On</string>
+    <string name="shuffle_off">Shuffle: Off</string>
+    <string name="repeat_mode">Repeat mode</string>
+    <string name="repeat_off">Repeat: Off</string>
+    <string name="repeat_all">Repeat: All</string>
+    <string name="repeat_one">Repeat: One</string>
+    <string name="like">Like</string>
+    <string name="liked_favor_list">Liked (Favor list)</string>
+    <string name="queue_count_fmt">Queue (%1$d)</string>
+    <string name="up_next_queue">Up Next Queue</string>
+    <string name="queue_empty">Queue is empty.</string>
+
+    <!-- Equalizer -->
+    <string name="equalizer">Equalizer</string>
+    <string name="eq_on">Equalizer: On</string>
+    <string name="eq_off">Equalizer: Off</string>
+    <string name="eq_badge_on">EQ: %1$s</string>
+    <string name="eq_badge_off">EQ: Off</string>
+    <string name="eq_active_fmt">Active: %1$s</string>
+    <string name="eq_bypassed">Bypassed (Off)</string>
+    <string name="eq_presets_header">Presets (Synced with Android Auto)</string>
+    <string name="eq_save_preset">Save Preset</string>
+    <string name="eq_reset_flat">Reset Flat</string>
+    <string name="eq_preamp_gain">Preamp Gain</string>
+    <string name="eq_band_title">10-Band Equalizer (-12 dB to +12 dB)</string>
+    <string name="eq_save_dialog_title">Save Equalizer Preset</string>
+    <string name="eq_preset_name_label">Preset name</string>
+    <string name="eq_delete_preset">Delete preset</string>
+    <string name="eq_active">Active</string>
+    <string name="eq_tap_to_apply">Tap to apply</string>
+    <string name="eq_tap_to_toggle_fmt">Tap to toggle (%1$s)</string>
+    <string name="eq_cast_notice_fmt">Casting to %1$s: Equalizer DSP applies to phone, Bluetooth, and Android Auto playback. Chromecast streams audio directly to the receiver.</string>
+
+    <!-- Disco -->
+    <string name="disco_on">Disco: On</string>
+    <string name="disco_off">Disco: Off</string>
+    <string name="disco_effects_on">Disco Effects: On</string>
+    <string name="disco_effects_off">Disco Effects: Off</string>
+    <string name="disco_style_fmt">Disco Style: %1$s</string>
+    <string name="disco_style_hint">Tap to switch visual style</string>
+    <string name="disco_intensity_fmt">Disco Intensity: %1$s</string>
+    <string name="disco_intensity_hint">Tap for Ambient (smooth) or Party</string>
+    <string name="disco_style_ball">Disco Ball</string>
+    <string name="disco_style_glow">Ambient Glow</string>
+    <string name="disco_style_rings">Neon Rings</string>
+    <string name="disco_intensity_ambient">Ambient</string>
+    <string name="disco_intensity_party">Party</string>
+    <string name="disco_paused_fmt">Paused • %1$s • %2$s</string>
+    <string name="disco_live_fmt">Live • %1$s • %2$s</string>
+    <string name="disco_car_hint_on">Tap Disco Off to restore track art</string>
+    <string name="disco_car_hint_off">Tap Disco On to start light show</string>
+
+    <!-- Android Auto Resumption -->
+    <string name="last_playlist">Last Playlist</string>
+    <string name="resume_fmt">Resume: %1$s</string>
+
+    <!-- Cast -->
+    <string name="casting_to_fmt">Casting to %1$s</string>
+    <string name="casting_to_chromecast">Casting to Chromecast</string>
+
+    <!-- Short audio filter -->
+    <string name="skip_short_audio">Skip Short Audio</string>
+    <string name="skip_short_audio_desc">Skip sound effects and clips shorter than the set duration during scan.</string>
+    <string name="skip_short_audio_off">Disabled (show all tracks)</string>
+    <string name="skip_short_audio_active_fmt">Skip under %1$d sec (%2$d hidden)</string>
+    <string name="skip_short_audio_seconds_label">Minimum duration (seconds)</string>
+    <string name="skip_short_audio_preset_off">Off</string>
+    <string name="skip_short_audio_preset_sec_fmt">%1$ds</string>
+    <string name="skip_short_audio_apply">Apply</string>
+
+    <!-- Android Auto volume cap -->
+    <string name="auto_volume">Auto Volume</string>
+    <string name="auto_volume_desc" formatted="false">Scale only VibeCast music volume while connected to Android Auto so navigation prompts stay louder. Phone playback stays at 100%.</string>
+    <string name="auto_volume_item_off" formatted="false">Auto Volume: 100% (Off)</string>
+    <string name="auto_volume_item_fmt">Auto Volume: %1$d%%</string>
+    <string name="auto_volume_cycle_hint" formatted="false">Tap to cycle (100% / 85% / 70% / 50% / 30%)</string>
+    <string name="auto_volume_status_off" formatted="false">Off (100% full volume)</string>
+    <string name="auto_volume_status_active_fmt">Active on Android Auto (%1$d%%)</string>
+    <string name="auto_volume_status_standby_fmt">Standby: %1$d%% on Android Auto (100%% on phone)</string>
 </resources>

@@ -19,11 +19,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.mediarouter.app.MediaRouteButton
+import com.cartune.player.R
 import com.google.android.gms.cast.framework.CastButtonFactory
 
 @Composable
@@ -68,9 +70,9 @@ fun CastingStatusBanner(
             Spacer(Modifier.width(10.dp))
             Text(
                 text = if (!deviceName.isNullOrBlank()) {
-                    "Casting to $deviceName"
+                    stringResource(R.string.casting_to_fmt, deviceName)
                 } else {
-                    "Casting to Chromecast"
+                    stringResource(R.string.casting_to_chromecast)
                 },
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,

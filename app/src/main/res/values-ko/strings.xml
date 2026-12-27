@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeCast Player</string>
+    <string name="disco_car_app_label">VibeCast Disco</string>
+
+    <!-- Language picker -->
+    <string name="language">언어</string>
+    <string name="language_system_default">시스템 기본값</string>
+    <string name="select_language">언어 선택</string>
+
+    <!-- Common -->
+    <string name="back">뒤로</string>
+    <string name="close">닫기</string>
+    <string name="cancel">취소</string>
+    <string name="save">저장</string>
+    <string name="create">만들기</string>
+    <string name="rename">이름 변경</string>
+    <string name="delete">삭제</string>
+    <string name="play">재생</string>
+    <string name="pause">일시정지</string>
+    <string name="next">다음</string>
+    <string name="previous">이전</string>
+    <string name="play_all">전체 재생</string>
+    <string name="unknown_artist">알 수 없는 아티스트</string>
+    <string name="track_count_fmt">%1$d곡</string>
+    <string name="folder_count_fmt">폴더 %1$d개</string>
+    <string name="album_count_fmt">앨범 %1$d개</string>
+    <string name="artist_count_fmt">아티스트 %1$d명</string>
+    <string name="playlist_count_fmt">재생목록 %1$d개</string>
+    <string name="liked_track_count_fmt">좋아요 %1$d곡</string>
+    <string name="selected_count_fmt">%1$d개 선택됨</string>
+
+    <!-- Library Screen -->
+    <string name="library_subtitle_default">%1$s • 로컬 • Auto • 캐스트</string>
+    <string name="library_subtitle_eq">%1$s • EQ: %2$s</string>
+    <string name="search_placeholder">곡, 폴더, 앨범 검색…</string>
+    <string name="clear_search">검색 지우기</string>
+    <string name="clear_selection">선택 해제</string>
+    <string name="play_selected">선택 항목 재생</string>
+    <string name="queue_selected">대기열에 추가</string>
+    <string name="add_to_playlist">재생목록에 추가</string>
+    <string name="delete_selected">선택 항목 삭제</string>
+    <string name="manage_folders">폴더 관리</string>
+    <string name="rescan_library">라이브러리 다시 스캔</string>
+    <string name="more_options">더보기</string>
+    <string name="select_all">모두 선택</string>
+
+    <!-- Tabs -->
+    <string name="tab_folders">폴더</string>
+    <string name="tab_songs">곡</string>
+    <string name="tab_albums">앨범</string>
+    <string name="tab_artists">아티스트</string>
+    <string name="tab_playlists">재생목록</string>
+    <string name="tab_all">전체</string>
+    <string name="tab_library">라이브러리</string>
+    <string name="tab_eq_disco">EQ 및 디스코</string>
+    <string name="library_tab_subtitle">폴더, 앨범, 아티스트, 재생목록, 전체</string>
+
+    <!-- Permissions & Empty States -->
+    <string name="permission_title">오디오 접근 권한 필요</string>
+    <string name="permission_body">로컬 음악 폴더를 스캔하여 재생, 정리, 캐스트 및 Android Auto 스트리밍을 사용할 수 있도록 VibeCast Player의 접근을 허용하세요.</string>
+    <string name="grant_permission">권한 허용</string>
+    <string name="folder_empty">이 폴더에 표시할 곡이 없습니다.</string>
+    <string name="no_folders_found">폴더를 찾을 수 없습니다.</string>
+    <string name="no_tracks_found">음악 파일을 찾을 수 없습니다.</string>
+    <string name="no_albums_found">앨범을 찾을 수 없습니다.</string>
+    <string name="no_artists_found">아티스트를 찾을 수 없습니다.</string>
+    <string name="favor_empty">좋아요 표시한 곡이 없습니다. 곡이나 Android Auto에서 하트 아이콘을 탭하세요.</string>
+    <string name="playlist_empty">재생목록이 비어 있습니다.</string>
+
+    <!-- Folder / Track / Playlist Actions -->
+    <string name="play_folder">폴더 재생</string>
+    <string name="play_album">앨범 재생</string>
+    <string name="play_artist">아티스트 재생</string>
+    <string name="play_playlist">재생목록 재생</string>
+    <string name="play_favor_list">즐겨찾기 재생</string>
+    <string name="folder_options">폴더 옵션</string>
+    <string name="track_options">곡 옵션</string>
+    <string name="playlist_options">재생목록 옵션</string>
+    <string name="hide_folder">라이브러리에서 숨기기</string>
+    <string name="play_next">다음에 재생</string>
+    <string name="add_to_queue">대기열에 추가</string>
+    <string name="add_to_favor_list">즐겨찾기에 추가</string>
+    <string name="remove_from_favor_list">즐겨찾기에서 제거</string>
+    <string name="in_favor_list">즐겨찾기에 포함됨</string>
+    <string name="rename_file">파일 이름 변경</string>
+    <string name="file_details">파일 정보</string>
+    <string name="delete_file">파일 삭제</string>
+    <string name="move_up">위로 이동</string>
+    <string name="move_down">아래로 이동</string>
+    <string name="remove">제거</string>
+    <string name="remove_from_playlist">재생목록에서 제거</string>
+
+    <!-- Playlists -->
+    <string name="favor_list">즐겨찾기 목록</string>
+    <string name="recently_added">최근 추가된 곡</string>
+    <string name="all_music">모든 음악</string>
+    <string name="new_playlist">새 재생목록</string>
+    <string name="rename_playlist">재생목록 이름 변경</string>
+    <string name="playlist_name">재생목록 이름</string>
+    <string name="no_playlists_yet">재생목록이 없습니다. 아래에서 만들어 보세요.</string>
+    <string name="your_playlists">내 재생목록</string>
+
+    <!-- Dialogs -->
+    <string name="rename_audio_file">오디오 파일 이름 변경</string>
+    <string name="file_name_label">파일 이름 (확장자 유지)</string>
+    <string name="delete_audio_title">오디오 삭제</string>
+    <string name="delete_single_msg">\"%1$s\" 파일을 기기 저장소에서 영구 삭제하시겠습니까?</string>
+    <string name="delete_multi_msg">오디오 파일 %1$d개를 기기 저장소에서 영구 삭제하시겠습니까?</string>
+    <string name="detail_title">제목</string>
+    <string name="detail_artist">아티스트</string>
+    <string name="detail_album">앨범</string>
+    <string name="detail_file_name">파일 이름</string>
+    <string name="detail_folder">폴더</string>
+    <string name="detail_duration">길이</string>
+    <string name="detail_size">크기</string>
+    <string name="detail_format">형식</string>
+    <string name="manage_folders_title">표시 폴더 관리</string>
+    <string name="manage_folders_desc">음성 녹음이나 다운로드 같은 폴더를 라이브러리와 Android Auto에서 숨깁니다.</string>
+    <string name="folder_hidden">숨겨짐</string>
+    <string name="folder_visible">표시됨</string>
+
+    <!-- Now Playing -->
+    <string name="now_playing">재생 중</string>
+    <string name="no_track_selected">선택된 곡 없음</string>
+    <string name="pick_track_hint">라이브러리에서 곡을 선택하세요</string>
+    <string name="shuffle">셔플</string>
+    <string name="shuffle_on">셔플: 켜짐</string>
+    <string name="shuffle_off">셔플: 꺼짐</string>
+    <string name="repeat_mode">반복 모드</string>
+    <string name="repeat_off">반복: 꺼짐</string>
+    <string name="repeat_all">반복: 전체</string>
+    <string name="repeat_one">반복: 한 곡</string>
+    <string name="like">좋아요</string>
+    <string name="liked_favor_list">좋아요 (즐겨찾기)</string>
+    <string name="queue_count_fmt">대기열 (%1$d)</string>
+    <string name="up_next_queue">다음 재생 목록</string>
+    <string name="queue_empty">대기열이 비어 있습니다.</string>
+
+    <!-- Equalizer -->
+    <string name="equalizer">이퀄라이저</string>
+    <string name="eq_on">이퀄라이저: 켜짐</string>
+    <string name="eq_off">이퀄라이저: 꺼짐</string>
+    <string name="eq_badge_on">EQ: %1$s</string>
+    <string name="eq_badge_off">EQ: 꺼짐</string>
+    <string name="eq_active_fmt">활성: %1$s</string>
+    <string name="eq_bypassed">바이패스 (꺼짐)</string>
+    <string name="eq_presets_header">프리셋 (Android Auto와 동기화)</string>
+    <string name="eq_save_preset">프리셋 저장</string>
+    <string name="eq_reset_flat">플랫으로 초기화</string>
+    <string name="eq_preamp_gain">프리앰프 게인</string>
+    <string name="eq_band_title">10밴드 이퀄라이저 (-12 dB ~ +12 dB)</string>
+    <string name="eq_save_dialog_title">이퀄라이저 프리셋 저장</string>
+    <string name="eq_preset_name_label">프리셋 이름</string>
+    <string name="eq_delete_preset">프리셋 삭제</string>
+    <string name="eq_active">적용 중</string>
+    <string name="eq_tap_to_apply">탭하여 적용</string>
+    <string name="eq_tap_to_toggle_fmt">탭하여 전환 (%1$s)</string>
+    <string name="eq_cast_notice_fmt">%1$s 캐스트 중: EQ DSP는 휴대폰, 블루투스 및 Android Auto 재생에만 적용됩니다.</string>
+
+    <!-- Disco -->
+    <string name="disco_on">디스코: 켜짐</string>
+    <string name="disco_off">디스코: 꺼짐</string>
+    <string name="disco_effects_on">디스코 효과: 켜짐</string>
+    <string name="disco_effects_off">디스코 효과: 꺼짐</string>
+    <string name="disco_style_fmt">디스코 스타일: %1$s</string>
+    <string name="disco_style_hint">탭하여 스타일 전환</string>
+    <string name="disco_intensity_fmt">디스코 강도: %1$s</string>
+    <string name="disco_intensity_hint">탭하여 은은함/파티 전환</string>
+    <string name="disco_style_ball">디스코 볼</string>
+    <string name="disco_style_glow">앰비언트 글로우</string>
+    <string name="disco_style_rings">네온 링</string>
+    <string name="disco_intensity_ambient">은은함</string>
+    <string name="disco_intensity_party">파티</string>
+    <string name="disco_paused_fmt">일시정지 • %1$s • %2$s</string>
+    <string name="disco_live_fmt">재생 중 • %1$s • %2$s</string>
+    <string name="disco_car_hint_on">앨범 아트를 복원하려면 디스코 끄기를 탭하세요</string>
+    <string name="disco_car_hint_off">라이트 쇼를 시작하려면 디스코 켜기를 탭하세요</string>
+
+    <!-- Android Auto Resumption -->
+    <string name="last_playlist">마지막 재생목록</string>
+    <string name="resume_fmt">이어 듣기: %1$s</string>
+
+    <!-- Cast -->
+    <string name="casting_to_fmt">%1$s에 캐스트 중</string>
+    <string name="casting_to_chromecast">Chromecast에 캐스트 중</string>
+
+    <!-- Short audio filter -->
+    <string name="skip_short_audio">짧은 오디오 제외</string>
+    <string name="skip_short_audio_desc">스캔 시 설정한 시간보다 짧은 효과음이나 클립을 건너뜁니다.</string>
+    <string name="skip_short_audio_off">꺼짐 (모두 표시)</string>
+    <string name="skip_short_audio_active_fmt">%1$d초 미만 제외 (%2$d개 숨김)</string>
+    <string name="skip_short_audio_seconds_label">최소 길이 (초)</string>
+    <string name="skip_short_audio_preset_off">끄기</string>
+    <string name="skip_short_audio_preset_sec_fmt">%1$d초</string>
+    <string name="skip_short_audio_apply">적용</string>
+
+    <!-- Android Auto volume cap -->
+    <string name="auto_volume">Auto 음량 비율</string>
+    <string name="auto_volume_desc" formatted="false">Android Auto 연결 시에만 VibeCast 음악 음량을 줄여 내비게이션 안내를 더 잘 들리게 합니다. 휴대폰에서는 100%를 유지합니다.</string>
+    <string name="auto_volume_item_off" formatted="false">Auto 음량: 100% (꺼짐)</string>
+    <string name="auto_volume_item_fmt">Auto 음량: %1$d%%</string>
+    <string name="auto_volume_cycle_hint" formatted="false">탭하여 전환 (100% / 85% / 70% / 50% / 30%)</string>
+    <string name="auto_volume_status_off" formatted="false">꺼짐 (100% 기본 음량)</string>
+    <string name="auto_volume_status_active_fmt">Android Auto 적용 중 (%1$d%%)</string>
+    <string name="auto_volume_status_standby_fmt">대기 중: Auto %1$d%% (휴대폰 100%%)</string>
+</resources>

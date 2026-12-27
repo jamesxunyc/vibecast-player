@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeCast Player</string>
+    <string name="disco_car_app_label">VibeCast Disco</string>
+
+    <!-- Language picker -->
+    <string name="language">語言</string>
+    <string name="language_system_default">跟隨系統</string>
+    <string name="select_language">選擇語言</string>
+
+    <!-- Common -->
+    <string name="back">返回</string>
+    <string name="close">關閉</string>
+    <string name="cancel">取消</string>
+    <string name="save">儲存</string>
+    <string name="create">建立</string>
+    <string name="rename">重新命名</string>
+    <string name="delete">刪除</string>
+    <string name="play">播放</string>
+    <string name="pause">暫停</string>
+    <string name="next">下一首</string>
+    <string name="previous">上一首</string>
+    <string name="play_all">播放全部</string>
+    <string name="unknown_artist">未知演出者</string>
+    <string name="track_count_fmt">%1$d 首歌曲</string>
+    <string name="folder_count_fmt">%1$d 個資料夾</string>
+    <string name="album_count_fmt">%1$d 張專輯</string>
+    <string name="artist_count_fmt">%1$d 位演出者</string>
+    <string name="playlist_count_fmt">%1$d 個播放清單</string>
+    <string name="liked_track_count_fmt">%1$d 首喜歡的歌曲</string>
+    <string name="selected_count_fmt">已選取 %1$d 項</string>
+
+    <!-- Library Screen -->
+    <string name="library_subtitle_default">%1$s • 本機 • Auto • 投放</string>
+    <string name="library_subtitle_eq">%1$s • 等化器：%2$s</string>
+    <string name="search_placeholder">搜尋歌曲、資料夾、專輯…</string>
+    <string name="clear_search">清除搜尋</string>
+    <string name="clear_selection">取消選取</string>
+    <string name="play_selected">播放所選</string>
+    <string name="queue_selected">加入播放佇列</string>
+    <string name="add_to_playlist">加入播放清單</string>
+    <string name="delete_selected">刪除所選</string>
+    <string name="manage_folders">管理資料夾</string>
+    <string name="rescan_library">重新掃描音樂庫</string>
+    <string name="more_options">更多選項</string>
+    <string name="select_all">全選</string>
+
+    <!-- Tabs -->
+    <string name="tab_folders">資料夾</string>
+    <string name="tab_songs">歌曲</string>
+    <string name="tab_albums">專輯</string>
+    <string name="tab_artists">演出者</string>
+    <string name="tab_playlists">播放清單</string>
+    <string name="tab_all">全部</string>
+    <string name="tab_library">音樂庫</string>
+    <string name="tab_eq_disco">等化器與迪斯可</string>
+    <string name="library_tab_subtitle">資料夾、專輯、演出者、播放清單、全部</string>
+
+    <!-- Permissions & Empty States -->
+    <string name="permission_title">需要音訊存取權限</string>
+    <string name="permission_body">允許 VibeCast Player 掃描本機音樂資料夾，以便播放、整理、投放並在 Android Auto 中串流播放。</string>
+    <string name="grant_permission">授予權限</string>
+    <string name="folder_empty">此資料夾中沒有可見歌曲。</string>
+    <string name="no_folders_found">找不到資料夾。</string>
+    <string name="no_tracks_found">找不到音樂檔案。</string>
+    <string name="no_albums_found">找不到專輯。</string>
+    <string name="no_artists_found">找不到演出者。</string>
+    <string name="favor_empty">尚無喜歡的歌曲。點擊歌曲或 Android Auto 中的愛心圖示即可收藏。</string>
+    <string name="playlist_empty">此播放清單是空的。</string>
+
+    <!-- Folder / Track / Playlist Actions -->
+    <string name="play_folder">播放資料夾</string>
+    <string name="play_album">播放專輯</string>
+    <string name="play_artist">播放演出者</string>
+    <string name="play_playlist">播放清單</string>
+    <string name="play_favor_list">播放收藏清單</string>
+    <string name="folder_options">資料夾選項</string>
+    <string name="track_options">歌曲選項</string>
+    <string name="playlist_options">播放清單選項</string>
+    <string name="hide_folder">在音樂庫中隱藏此資料夾</string>
+    <string name="play_next">下一首播放</string>
+    <string name="add_to_queue">加入佇列</string>
+    <string name="add_to_favor_list">加入收藏清單</string>
+    <string name="remove_from_favor_list">從收藏清單移除</string>
+    <string name="in_favor_list">已在收藏清單中</string>
+    <string name="rename_file">重新命名檔案</string>
+    <string name="file_details">檔案詳細資訊</string>
+    <string name="delete_file">刪除檔案</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="remove">移除</string>
+    <string name="remove_from_playlist">從播放清單移除</string>
+
+    <!-- Playlists -->
+    <string name="favor_list">收藏清單</string>
+    <string name="recently_added">最近新增</string>
+    <string name="all_music">所有音樂</string>
+    <string name="new_playlist">新增播放清單</string>
+    <string name="rename_playlist">重新命名播放清單</string>
+    <string name="playlist_name">播放清單名稱</string>
+    <string name="no_playlists_yet">尚無播放清單，請在下方建立。</string>
+    <string name="your_playlists">我的播放清單</string>
+
+    <!-- Dialogs -->
+    <string name="rename_audio_file">重新命名音訊檔案</string>
+    <string name="file_name_label">檔案名稱（保留副檔名）</string>
+    <string name="delete_audio_title">刪除音訊</string>
+    <string name="delete_single_msg">要從裝置儲存空間永久刪除「%1$s」嗎？</string>
+    <string name="delete_multi_msg">要從裝置儲存空間永久刪除 %1$d 個音訊檔案嗎？</string>
+    <string name="detail_title">標題</string>
+    <string name="detail_artist">演出者</string>
+    <string name="detail_album">專輯</string>
+    <string name="detail_file_name">檔案名稱</string>
+    <string name="detail_folder">資料夾</string>
+    <string name="detail_duration">長度</string>
+    <string name="detail_size">大小</string>
+    <string name="detail_format">格式</string>
+    <string name="manage_folders_title">管理可見資料夾</string>
+    <string name="manage_folders_desc">隱藏錄音或下載等資料夾，使其不出現在音樂庫和 Android Auto 中。</string>
+    <string name="folder_hidden">已隱藏</string>
+    <string name="folder_visible">可見</string>
+
+    <!-- Now Playing -->
+    <string name="now_playing">現正播放</string>
+    <string name="no_track_selected">未選取歌曲</string>
+    <string name="pick_track_hint">從音樂庫中選取一首歌曲</string>
+    <string name="shuffle">隨機播放</string>
+    <string name="shuffle_on">隨機：開</string>
+    <string name="shuffle_off">隨機：關</string>
+    <string name="repeat_mode">重複模式</string>
+    <string name="repeat_off">重複：關</string>
+    <string name="repeat_all">重複：全部</string>
+    <string name="repeat_one">重複：單曲</string>
+    <string name="like">喜歡</string>
+    <string name="liked_favor_list">已喜歡（收藏清單）</string>
+    <string name="queue_count_fmt">佇列（%1$d）</string>
+    <string name="up_next_queue">接下來播放</string>
+    <string name="queue_empty">播放佇列是空的。</string>
+
+    <!-- Equalizer -->
+    <string name="equalizer">等化器</string>
+    <string name="eq_on">等化器：開</string>
+    <string name="eq_off">等化器：關</string>
+    <string name="eq_badge_on">EQ：%1$s</string>
+    <string name="eq_badge_off">EQ：關</string>
+    <string name="eq_active_fmt">使用中：%1$s</string>
+    <string name="eq_bypassed">已旁路（關閉）</string>
+    <string name="eq_presets_header">預設（與 Android Auto 同步）</string>
+    <string name="eq_save_preset">儲存預設</string>
+    <string name="eq_reset_flat">重設為平直</string>
+    <string name="eq_preamp_gain">前級增益</string>
+    <string name="eq_band_title">10 段等化器（-12 dB 至 +12 dB）</string>
+    <string name="eq_save_dialog_title">儲存等化器預設</string>
+    <string name="eq_preset_name_label">預設名稱</string>
+    <string name="eq_delete_preset">刪除預設</string>
+    <string name="eq_active">使用中</string>
+    <string name="eq_tap_to_apply">點擊套用</string>
+    <string name="eq_tap_to_toggle_fmt">點擊切換（%1$s）</string>
+    <string name="eq_cast_notice_fmt">正在投放至 %1$s：等化器 DSP 僅適用於手機、藍牙與 Android Auto 播放。Chromecast 會直接串流至接收裝置。</string>
+
+    <!-- Disco -->
+    <string name="disco_on">迪斯可：開</string>
+    <string name="disco_off">迪斯可：關</string>
+    <string name="disco_effects_on">迪斯可特效：開</string>
+    <string name="disco_effects_off">迪斯可特效：關</string>
+    <string name="disco_style_fmt">迪斯可風格：%1$s</string>
+    <string name="disco_style_hint">點擊切換視覺風格</string>
+    <string name="disco_intensity_fmt">迪斯可強度：%1$s</string>
+    <string name="disco_intensity_hint">點擊切換柔和或派對模式</string>
+    <string name="disco_style_ball">迪斯可球</string>
+    <string name="disco_style_glow">氛圍流光</string>
+    <string name="disco_style_rings">霓虹光環</string>
+    <string name="disco_intensity_ambient">柔和</string>
+    <string name="disco_intensity_party">派對</string>
+    <string name="disco_paused_fmt">已暫停 • %1$s • %2$s</string>
+    <string name="disco_live_fmt">播放中 • %1$s • %2$s</string>
+    <string name="disco_car_hint_on">點擊關閉迪斯可以還原專輯封面</string>
+    <string name="disco_car_hint_off">點擊開啟迪斯可燈光秀</string>
+
+    <!-- Android Auto Resumption -->
+    <string name="last_playlist">上次播放清單</string>
+    <string name="resume_fmt">繼續播放：%1$s</string>
+
+    <!-- Cast -->
+    <string name="casting_to_fmt">正在投放至 %1$s</string>
+    <string name="casting_to_chromecast">正在投放至 Chromecast</string>
+
+    <!-- Short audio filter -->
+    <string name="skip_short_audio">略過短音訊</string>
+    <string name="skip_short_audio_desc">掃描時自動略過短於設定秒數的音效或短片段。</string>
+    <string name="skip_short_audio_off">已關閉（顯示全部）</string>
+    <string name="skip_short_audio_active_fmt">略過少於 %1$d 秒（已隱藏 %2$d 個）</string>
+    <string name="skip_short_audio_seconds_label">最短長度（秒）</string>
+    <string name="skip_short_audio_preset_off">關</string>
+    <string name="skip_short_audio_preset_sec_fmt">%1$d秒</string>
+    <string name="skip_short_audio_apply">套用</string>
+
+    <!-- Android Auto volume cap -->
+    <string name="auto_volume">車載音量比例</string>
+    <string name="auto_volume_desc" formatted="false">僅在連線 Android Auto 時按比例降低 VibeCast 音樂音量，讓導航語音更清晰。手機播放維持 100%。</string>
+    <string name="auto_volume_item_off" formatted="false">車載音量：100%（關）</string>
+    <string name="auto_volume_item_fmt">車載音量：%1$d%%</string>
+    <string name="auto_volume_cycle_hint" formatted="false">點擊循環切換（100% / 85% / 70% / 50% / 30%）</string>
+    <string name="auto_volume_status_off" formatted="false">已關閉（100% 原始音量）</string>
+    <string name="auto_volume_status_active_fmt">Android Auto 生效中（%1$d%%）</string>
+    <string name="auto_volume_status_standby_fmt">待命：車載 %1$d%%（手機 100%%）</string>
+</resources>

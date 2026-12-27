@@ -1,11 +1,16 @@
 package com.cartune.player.service
 
 import android.app.PendingIntent
+import android.app.UiModeManager
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.car.app.connection.CarConnection
+import androidx.lifecycle.Observer
 import androidx.media3.cast.CastPlayer
 import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.common.AudioAttributes
@@ -31,6 +36,7 @@ import com.cartune.player.data.local.prefs.LastQueueSnapshot
 import com.cartune.player.data.local.prefs.PreferencesManager
 import com.cartune.player.data.model.DiscoIntensity
 import com.cartune.player.data.model.Song
+import com.cartune.player.data.model.localizedContext
 import com.cartune.player.data.repository.PlaybackLogic
 import com.cartune.player.ui.MainActivity
 import com.google.common.collect.ImmutableList
@@ -71,6 +77,14 @@ class PlaybackService : MediaLibraryService() {
 
     @Volatile
     private var activeSourceLabel: String = ""
+
+    private var carConnection: CarConnection? = null
+    private var isCarConnectionActive: Boolean = false
+    private val carConnectionObserver = Observer<Int> { type ->
+        isCarConnectionActive = type == CarConnection.CONNECTION_TYPE_PROJECTION ||
+            type == CarConnection.CONNECTION_TYPE_NATIVE
+        refreshAndroidAutoConnectedState()
+    }
 
     private val appContainer
         get() = (application as CarTuneApplication).container
@@ -116,7 +130,8 @@ class PlaybackService : MediaLibraryService() {
         eqMetadataPlayer = EqMetadataPlayer(
             exoPlayer = activePlayer,
             eqStateProvider = { appContainer.equalizerRepository.state.value },
-            discoArtworkProvider = { currentDiscoArtworkBytes }
+            discoArtworkProvider = { currentDiscoArtworkBytes },
+            contextProvider = { uiCtx() }
         )
 
         appContainer.onTogglePlayPauseFromCar = {
@@ -196,18 +211,36 @@ class PlaybackService : MediaLibraryService() {
             appContainer.equalizerRepository.state.collect { eqState ->
                 updateMediaButtonPreferences()
                 eqMetadataPlayer.refreshEqMetadata()
-                val eqCount = eqState.presets.size + 4
+                val eqCount = eqState.presets.size + 5
                 mediaLibrarySession.notifyChildrenChanged(MediaBrowseTree.TAB_EQUALIZER, eqCount, null)
             }
         }
 
         serviceScope.launch {
             appContainer.discoRepository.state.collect {
-                val eqCount = appContainer.equalizerRepository.state.value.presets.size + 4
+                val eqCount = appContainer.equalizerRepository.state.value.presets.size + 5
                 mediaLibrarySession.notifyChildrenChanged(MediaBrowseTree.TAB_EQUALIZER, eqCount, null)
                 syncDiscoArtworkLoop()
             }
         }
+
+        serviceScope.launch {
+            appContainer.preferencesManager.autoVolumePercent.collect { percent ->
+                appContainer.autoVolumePercent.value = percent
+                applyEffectiveVolume()
+                val eqCount = appContainer.equalizerRepository.state.value.presets.size + 5
+                mediaLibrarySession.notifyChildrenChanged(MediaBrowseTree.TAB_EQUALIZER, eqCount, null)
+            }
+        }
+
+        try {
+            carConnection = CarConnection(this).also { conn ->
+                conn.type.observeForever(carConnectionObserver)
+            }
+        } catch (_: Exception) {
+            // Fall back to UiModeManager + connected controller package checks.
+        }
+        refreshAndroidAutoConnectedState()
 
         serviceScope.launch {
             appContainer.castManager.castState.collect {
@@ -317,6 +350,10 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        carConnection?.type?.removeObserver(carConnectionObserver)
+        carConnection = null
+        appContainer.isAndroidAutoConnected.value = false
+        exoPlayer.volume = 1.0f
         persistCurrentQueueSnapshot()
         discoArtworkJob?.cancel()
         discoArtworkJob = null
@@ -403,14 +440,57 @@ class PlaybackService : MediaLibraryService() {
         mediaLibrarySession.setMediaButtonPreferences(buildCommandButtons())
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        refreshAndroidAutoConnectedState()
+        if (!::mediaLibrarySession.isInitialized) return
+        updateMediaButtonPreferences()
+        eqMetadataPlayer.refreshEqMetadata()
+        mediaLibrarySession.notifyChildrenChanged(MediaBrowseTree.ROOT_ID, 4, null)
+        mediaLibrarySession.notifyChildrenChanged(MediaBrowseTree.TAB_LIBRARY, 5, null)
+        mediaLibrarySession.notifyChildrenChanged(
+            MediaBrowseTree.TAB_EQUALIZER,
+            appContainer.equalizerRepository.state.value.presets.size + 5,
+            null
+        )
+        mediaLibrarySession.notifyChildrenChanged(
+            MediaBrowseTree.TAB_PLAYLISTS,
+            appContainer.playlistRepository.playlists.value.size + 4,
+            null
+        )
+        mediaLibrarySession.notifyChildrenChanged(MediaBrowseTree.RECENT_ROOT_ID, 1, null)
+    }
+
+    private fun refreshAndroidAutoConnectedState() {
+        val uiMode = getSystemService(UiModeManager::class.java)
+        val inCarMode = uiMode?.currentModeType == Configuration.UI_MODE_TYPE_CAR
+        val hasCarController = ::mediaLibrarySession.isInitialized &&
+            mediaLibrarySession.connectedControllers.any {
+                PlaybackLogic.isAndroidAutoControllerPackage(it.packageName)
+            }
+        appContainer.isAndroidAutoConnected.value = inCarMode || hasCarController || isCarConnectionActive
+        applyEffectiveVolume()
+    }
+
+    private fun applyEffectiveVolume() {
+        if (!::exoPlayer.isInitialized) return
+        exoPlayer.volume = PlaybackLogic.effectiveAutoVolume(
+            volumePercent = appContainer.autoVolumePercent.value,
+            isAndroidAutoConnected = appContainer.isAndroidAutoConnected.value
+        )
+    }
+
+    private fun uiCtx(): Context = localizedContext()
+
     private fun buildCommandButtons(): List<CommandButton> {
+        val ctx = uiCtx()
         val repeatMode = activePlayer.repeatMode
         val repeatIconRes = AutoIconResolver.repeatIconRes(repeatMode)
-        val repeatLabel = AutoIconResolver.repeatDisplayName(repeatMode)
+        val repeatLabel = AutoIconResolver.repeatDisplayName(repeatMode, ctx)
 
         val eqState = appContainer.equalizerRepository.state.value
         val eqIconRes = AutoIconResolver.eqIconRes(eqState.enabled, eqState.activePresetId)
-        val eqLabel = AutoIconResolver.eqBadgeLabel(eqState)
+        val eqLabel = AutoIconResolver.eqBadgeLabel(eqState, ctx)
 
         val currentSongId = activePlayer.currentMediaItem?.let { MediaBrowseTree.extractSongId(it) }
         val isLiked = currentSongId != null && appContainer.favoriteRepository.isFavorite(currentSongId)
@@ -419,7 +499,7 @@ class PlaybackService : MediaLibraryService() {
         val buttonByAction = mapOf(
             ACTION_TOGGLE_SHUFFLE to CommandButton.Builder(CommandButton.ICON_UNDEFINED)
                 .setCustomIconResId(AutoIconResolver.shuffleIconRes(shuffleEnabled))
-                .setDisplayName(AutoIconResolver.shuffleDisplayName(shuffleEnabled))
+                .setDisplayName(AutoIconResolver.shuffleDisplayName(shuffleEnabled, ctx))
                 .setSessionCommand(SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY))
                 .build(),
             ACTION_CYCLE_REPEAT to CommandButton.Builder(CommandButton.ICON_UNDEFINED)
@@ -434,7 +514,7 @@ class PlaybackService : MediaLibraryService() {
                 .build(),
             ACTION_TOGGLE_LIKE to CommandButton.Builder(CommandButton.ICON_UNDEFINED)
                 .setCustomIconResId(AutoIconResolver.likeIconRes(isLiked))
-                .setDisplayName(AutoIconResolver.likeDisplayName(isLiked))
+                .setDisplayName(AutoIconResolver.likeDisplayName(isLiked, ctx))
                 .setSessionCommand(SessionCommand(ACTION_TOGGLE_LIKE, Bundle.EMPTY))
                 .build()
         )
@@ -461,6 +541,14 @@ class PlaybackService : MediaLibraryService() {
                 .setAvailablePlayerCommands(baseResult.availablePlayerCommands)
                 .setMediaButtonPreferences(buildCommandButtons())
                 .build()
+        }
+
+        override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            refreshAndroidAutoConnectedState()
+        }
+
+        override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+            refreshAndroidAutoConnectedState()
         }
 
         override fun onCustomCommand(
@@ -526,7 +614,7 @@ class PlaybackService : MediaLibraryService() {
                 .setExtras(rootExtras)
                 .build()
             val rootItem = if (params?.isRecent == true) {
-                MediaBrowseTree.recentRootItem()
+                MediaBrowseTree.recentRootItem(uiCtx())
             } else {
                 MediaBrowseTree.rootItem()
             }
@@ -679,6 +767,16 @@ class PlaybackService : MediaLibraryService() {
                     return@future preserveCurrentQueue()
                 }
 
+                if (mediaItems.size == 1 && mediaItems[0].mediaId.startsWith(MediaBrowseTree.PREFIX_AUTO_VOL)) {
+                    val nextPercent = PlaybackLogic.nextAutoVolumePercent(appContainer.autoVolumePercent.value)
+                    appContainer.autoVolumePercent.value = nextPercent
+                    applyEffectiveVolume()
+                    serviceScope.launch {
+                        appContainer.preferencesManager.setAutoVolumePercent(nextPercent)
+                    }
+                    return@future preserveCurrentQueue()
+                }
+
                 if (mediaItems.size == 1 && mediaItems[0].localConfiguration == null &&
                     (mediaItems[0].requestMetadata.searchQuery != null || mediaItems[0].mediaId.isEmpty())
                 ) {
@@ -732,13 +830,14 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private suspend fun resolveChildren(parentId: String): List<MediaItem> {
+        val ctx = uiCtx()
         val visibleSongs = appContainer.localMusicRepository.getVisibleSongsSnapshot()
         val visibleFolders = appContainer.localMusicRepository.getVisibleFoldersSnapshot()
         val playlists = appContainer.playlistRepository.getPlaylistsSnapshot()
         val favIds = appContainer.favoriteRepository.favoriteSongIds.value
 
         return when {
-            parentId == MediaBrowseTree.ROOT_ID -> MediaBrowseTree.rootTabs(artworkProvider)
+            parentId == MediaBrowseTree.ROOT_ID -> MediaBrowseTree.rootTabs(artworkProvider, ctx)
             parentId == MediaBrowseTree.RECENT_ROOT_ID -> listOfNotNull(buildResumeMediaItem())
             parentId == MediaBrowseTree.TAB_LIBRARY -> {
                 MediaBrowseTree.libraryCategories(
@@ -747,7 +846,8 @@ class PlaybackService : MediaLibraryService() {
                     artistCount = MediaBrowseTree.groupByArtist(visibleSongs).size,
                     playlistCount = playlists.size + 3,
                     songCount = visibleSongs.size,
-                    artworkProvider = artworkProvider
+                    artworkProvider = artworkProvider,
+                    context = ctx
                 )
             }
             parentId == MediaBrowseTree.TAB_FOLDERS || parentId == MediaBrowseTree.CAT_FOLDERS -> {
@@ -765,7 +865,8 @@ class PlaybackService : MediaLibraryService() {
                     visibleSongs = visibleSongs,
                     favoriteSongIds = favIds,
                     artworkProvider = artworkProvider,
-                    resumeItem = buildResumeMediaItem()
+                    resumeItem = buildResumeMediaItem(),
+                    context = ctx
                 )
             }
             parentId == MediaBrowseTree.CAT_ALL_SONGS -> {
@@ -775,7 +876,9 @@ class PlaybackService : MediaLibraryService() {
                 MediaBrowseTree.equalizerItems(
                     eqState = appContainer.equalizerRepository.state.value,
                     discoState = appContainer.discoRepository.state.value,
-                    artworkProvider = artworkProvider
+                    artworkProvider = artworkProvider,
+                    context = ctx,
+                    autoVolumePercent = appContainer.autoVolumePercent.value
                 )
             }
             parentId.startsWith(MediaBrowseTree.PREFIX_FOLDER) -> {
@@ -806,6 +909,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private suspend fun resolveSingleItem(mediaId: String): MediaItem? {
+        val ctx = uiCtx()
         val visibleSongs = appContainer.localMusicRepository.getVisibleSongsSnapshot()
         val visibleFolders = appContainer.localMusicRepository.getVisibleFoldersSnapshot()
         val playlists = appContainer.playlistRepository.getPlaylistsSnapshot()
@@ -813,13 +917,13 @@ class PlaybackService : MediaLibraryService() {
 
         return when {
             mediaId == MediaBrowseTree.ROOT_ID -> MediaBrowseTree.rootItem()
-            mediaId == MediaBrowseTree.RECENT_ROOT_ID -> MediaBrowseTree.recentRootItem()
+            mediaId == MediaBrowseTree.RECENT_ROOT_ID -> MediaBrowseTree.recentRootItem(ctx)
             mediaId == MediaBrowseTree.RESUME_LAST_PLAYLIST_ID -> buildResumeMediaItem()
             mediaId == MediaBrowseTree.TAB_LIBRARY ||
                 mediaId == MediaBrowseTree.TAB_FOLDERS ||
                 mediaId == MediaBrowseTree.TAB_PLAYLISTS ||
                 mediaId == MediaBrowseTree.TAB_EQUALIZER -> {
-                MediaBrowseTree.rootTabs(artworkProvider).firstOrNull { it.mediaId == mediaId }
+                MediaBrowseTree.rootTabs(artworkProvider, ctx).firstOrNull { it.mediaId == mediaId }
             }
             mediaId == MediaBrowseTree.CAT_FOLDERS ||
                 mediaId == MediaBrowseTree.CAT_ALBUMS ||
@@ -832,7 +936,8 @@ class PlaybackService : MediaLibraryService() {
                     artistCount = MediaBrowseTree.groupByArtist(visibleSongs).size,
                     playlistCount = playlists.size + 3,
                     songCount = visibleSongs.size,
-                    artworkProvider = artworkProvider
+                    artworkProvider = artworkProvider,
+                    context = ctx
                 ).firstOrNull { it.mediaId == mediaId }
             }
             mediaId.startsWith(MediaBrowseTree.PREFIX_FOLDER) -> {
@@ -848,15 +953,18 @@ class PlaybackService : MediaLibraryService() {
                     .firstOrNull { it.mediaId == mediaId }
             }
             mediaId.startsWith(MediaBrowseTree.PREFIX_PLAYLIST) -> {
-                MediaBrowseTree.playlistItems(playlists, visibleSongs, favIds, artworkProvider)
+                MediaBrowseTree.playlistItems(playlists, visibleSongs, favIds, artworkProvider, context = ctx)
                     .firstOrNull { it.mediaId == mediaId }
             }
             mediaId.startsWith(MediaBrowseTree.PREFIX_EQ) ||
-                mediaId.startsWith(MediaBrowseTree.PREFIX_DISCO) -> {
+                mediaId.startsWith(MediaBrowseTree.PREFIX_DISCO) ||
+                mediaId.startsWith(MediaBrowseTree.PREFIX_AUTO_VOL) -> {
                 MediaBrowseTree.equalizerItems(
                     eqState = appContainer.equalizerRepository.state.value,
                     discoState = appContainer.discoRepository.state.value,
-                    artworkProvider = artworkProvider
+                    artworkProvider = artworkProvider,
+                    context = ctx,
+                    autoVolumePercent = appContainer.autoVolumePercent.value
                 ).firstOrNull { it.mediaId == mediaId }
             }
             else -> {
@@ -1125,7 +1233,8 @@ class PlaybackService : MediaLibraryService() {
             sourceLabel = resolved.sourceLabel,
             currentSong = currentSong,
             trackCount = resolved.songs.size,
-            artworkProvider = artworkProvider
+            artworkProvider = artworkProvider,
+            context = uiCtx()
         )
     }
 

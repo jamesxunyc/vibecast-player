@@ -22,6 +22,51 @@ object PlaybackLogic {
         return songs.filterNot { it.folderPath in excludedPaths }
     }
 
+    fun filterByMinDuration(
+        songs: List<com.cartune.player.data.model.Song>,
+        minDurationSec: Int
+    ): List<com.cartune.player.data.model.Song> {
+        if (minDurationSec <= 0) return songs
+        val thresholdMs = minDurationSec.toLong() * 1000L
+        return songs.filter { it.durationMs >= thresholdMs }
+    }
+
+    fun countShortAudio(
+        songs: List<com.cartune.player.data.model.Song>,
+        minDurationSec: Int
+    ): Int {
+        if (minDurationSec <= 0) return 0
+        val thresholdMs = minDurationSec.toLong() * 1000L
+        return songs.count { it.durationMs < thresholdMs }
+    }
+
+    val AUTO_VOLUME_PRESETS: List<Int> = listOf(100, 85, 70, 50, 30)
+
+    fun effectiveAutoVolume(volumePercent: Int, isAndroidAutoConnected: Boolean): Float {
+        if (!isAndroidAutoConnected) return 1.0f
+        return volumePercent.coerceIn(10, 100) / 100f
+    }
+
+    fun nextAutoVolumePercent(currentPercent: Int): Int {
+        val clamped = currentPercent.coerceIn(10, 100)
+        return when {
+            clamped > 85 -> 85
+            clamped > 70 -> 70
+            clamped > 50 -> 50
+            clamped > 30 -> 30
+            else -> 100
+        }
+    }
+
+    fun isAndroidAutoControllerPackage(packageName: String?): Boolean {
+        if (packageName.isNullOrBlank()) return false
+        val pkg = packageName.lowercase()
+        return pkg == "com.google.android.projection.gearhead" ||
+            pkg.startsWith("com.google.android.projection.") ||
+            pkg == "com.google.android.apps.auto" ||
+            pkg == "com.google.android.car"
+    }
+
     fun buildFolders(songs: List<FolderScopedItem>, excludedPaths: Set<String>): List<MusicFolder> {
         return songs
             .groupBy { it.folderPath }

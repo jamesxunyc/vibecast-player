@@ -57,8 +57,12 @@ class MainActivity : AppCompatActivity() {
 
                 val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
                 val visibleSongs by viewModel.visibleSongs.collectAsStateWithLifecycle()
+                val allSongs by viewModel.allSongs.collectAsStateWithLifecycle()
                 val allFolders by viewModel.allFolders.collectAsStateWithLifecycle()
                 val visibleFolders by viewModel.visibleFolders.collectAsStateWithLifecycle()
+                val minDurationSec by viewModel.minDurationSec.collectAsStateWithLifecycle()
+                val autoVolumePercent by viewModel.autoVolumePercent.collectAsStateWithLifecycle()
+                val isAndroidAutoConnected by viewModel.isAndroidAutoConnected.collectAsStateWithLifecycle()
                 val playlists by viewModel.playlists.collectAsStateWithLifecycle()
                 val favoriteSongIds by viewModel.favoriteSongIds.collectAsStateWithLifecycle()
                 val favoriteSongIdsOrdered by viewModel.favoriteSongIdsOrdered.collectAsStateWithLifecycle()
@@ -149,8 +153,12 @@ class MainActivity : AppCompatActivity() {
                                 LibraryScreen(
                                     hasAudioPermission = hasAudioPermission,
                                     songs = visibleSongs,
+                                    allSongs = allSongs,
                                     allFolders = allFolders,
                                     visibleFolders = visibleFolders,
+                                    minDurationSec = minDurationSec,
+                                    autoVolumePercent = autoVolumePercent,
+                                    isAndroidAutoConnected = isAndroidAutoConnected,
                                     playlists = playlists,
                                     favoriteSongIds = favoriteSongIds,
                                     favoriteSongIdsOrdered = favoriteSongIdsOrdered,
@@ -160,6 +168,8 @@ class MainActivity : AppCompatActivity() {
                                     isScanning = isScanning,
                                     onRequestPermission = requestPermissions,
                                     onRefresh = viewModel::refreshLibrary,
+                                    onSetMinDurationSec = viewModel::setMinDurationSec,
+                                    onSetAutoVolumePercent = viewModel::setAutoVolumePercent,
                                     onOpenEqualizer = { navController.navigate(Routes.EQUALIZER) },
                                     onPlaySongs = viewModel::playSongs,
                                     onPlayNext = viewModel::playNext,

@@ -1,6 +1,6 @@
 # VibeCast Player
 
-**Version:** `1.1`
+**Version:** `1.2`
 
 **VibeCast Player** is an Android local music player built with Kotlin, Jetpack Compose, and AndroidX Media3/ExoPlayer. It combines rich local file management on phone with a custom 10-band DSP equalizer, full Android Auto browsing and playback controls, Chromecast streaming, and beat-reactive Disco Effects.
 
@@ -35,8 +35,12 @@
   - Local HTTP byte-range server (`LocalCastHttpServer`) streaming local audio tracks to Chromecast devices via Media3 `CastPlayer` and `RemoteCastPlayer`.
   - Toolbar Cast route button (`CastRouteButton`) and live casting status banner (`CastingStatusBanner`).
 
+- **Multi-Language Support (7 Languages)**
+  - Localized across **both Phone UI and Android Auto** (`MediaBrowseTree`, playback action buttons, EQ/Disco labels, and **VibeCast Disco**): **English**, **Simplified Chinese (`简体中文`)**, **Traditional Chinese (`繁體中文`)**, **Japanese (`日本語`)**, **Korean (`한국어`)**, **French (`Français`)**, and **Spanish (`Español`)**.
+  - Follows the system language by default and includes an in-app **Language** picker (under the Phone overflow menu `⋮`) using AppCompat per-app locales (`locales_config.xml` + `AppLocalesMetadataHolderService`), with Android 13+ system Settings → App Languages support.
+
 - **App Branding & Icon**
-  - Version display (`v1.1`) in the app header (`BuildConfig.VERSION_NAME`), gradient **VibeCast Player** adaptive launcher icon, and themed monochrome icon.
+  - Version display (`v1.2`) in the app header (`BuildConfig.VERSION_NAME`), responsive edge-to-edge layouts across Library, Now Playing, and Equalizer, compact header overflow menu, gradient **VibeCast Player** adaptive launcher icon, and themed monochrome icon.
 
 ## Tech Stack
 

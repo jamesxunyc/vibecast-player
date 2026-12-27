@@ -1,5 +1,6 @@
 package com.cartune.player.service
 
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.DrawableRes
@@ -52,6 +53,9 @@ object MediaBrowseTree {
     const val DISCO_STYLE_CYCLE_ID = "disco:style"
     const val DISCO_INTENSITY_TOGGLE_ID = "disco:intensity"
 
+    const val PREFIX_AUTO_VOL = "autovol:"
+    const val AUTO_VOLUME_CYCLE_ID = "autovol:cycle"
+
     const val PLAY_ALL_SONGS_ID = "play:all_songs"
     const val RESUME_LAST_PLAYLIST_ID = "play:resume_last"
     const val PLAY_ALL_PREFIX = "play:all:"
@@ -81,12 +85,12 @@ object MediaBrowseTree {
             .build()
     }
 
-    fun recentRootItem(): MediaItem {
+    fun recentRootItem(context: Context? = null): MediaItem {
         return MediaItem.Builder()
             .setMediaId(RECENT_ROOT_ID)
             .setMediaMetadata(
                 MediaMetadata.Builder()
-                    .setTitle("Last Playlist")
+                    .setTitle(context?.getString(R.string.last_playlist) ?: "Last Playlist")
                     .setIsBrowsable(true)
                     .setIsPlayable(false)
                     .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -99,16 +103,18 @@ object MediaBrowseTree {
         sourceLabel: String,
         currentSong: Song?,
         trackCount: Int,
-        artworkProvider: AutoArtworkProvider? = null
+        artworkProvider: AutoArtworkProvider? = null,
+        context: Context? = null
     ): MediaItem {
-        val label = sourceLabel.ifBlank { "Last Playlist" }
+        val label = sourceLabel.ifBlank { context?.getString(R.string.last_playlist) ?: "Last Playlist" }
         val subtitle = if (currentSong != null) {
             "${currentSong.title} • ${currentSong.artist}"
         } else {
-            "$trackCount tracks"
+            context?.getString(R.string.track_count_fmt, trackCount) ?: "$trackCount tracks"
         }
+        val title = context?.getString(R.string.resume_fmt, label) ?: "Resume: $label"
         val meta = MediaMetadata.Builder()
-            .setTitle("Resume: $label")
+            .setTitle(title)
             .setSubtitle(subtitle)
             .setIsBrowsable(false)
             .setIsPlayable(true)
@@ -126,18 +132,18 @@ object MediaBrowseTree {
             .build()
     }
 
-    fun rootTabs(artworkProvider: AutoArtworkProvider? = null): List<MediaItem> = listOf(
+    fun rootTabs(artworkProvider: AutoArtworkProvider? = null, context: Context? = null): List<MediaItem> = listOf(
         browsableFolderItem(
             mediaId = TAB_LIBRARY,
-            title = "Library",
-            subtitle = "Folders, Albums, Artists, Playlists, All",
+            title = context?.getString(R.string.tab_library) ?: "Library",
+            subtitle = context?.getString(R.string.library_tab_subtitle) ?: "Folders, Albums, Artists, Playlists, All",
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
             iconRes = R.drawable.ic_tab_library,
             artworkProvider = artworkProvider
         ),
         browsableFolderItem(
             mediaId = TAB_FOLDERS,
-            title = "Folders",
+            title = context?.getString(R.string.tab_folders) ?: "Folders",
             subtitle = null,
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
             iconRes = R.drawable.ic_tab_folders,
@@ -145,7 +151,7 @@ object MediaBrowseTree {
         ),
         browsableFolderItem(
             mediaId = TAB_PLAYLISTS,
-            title = "Playlists",
+            title = context?.getString(R.string.tab_playlists) ?: "Playlists",
             subtitle = null,
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
             iconRes = R.drawable.ic_tab_playlists,
@@ -153,7 +159,7 @@ object MediaBrowseTree {
         ),
         browsableFolderItem(
             mediaId = TAB_EQUALIZER,
-            title = "EQ & Disco",
+            title = context?.getString(R.string.tab_eq_disco) ?: "EQ & Disco",
             subtitle = null,
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
             iconRes = R.drawable.ic_tab_equalizer,
@@ -167,44 +173,45 @@ object MediaBrowseTree {
         artistCount: Int,
         playlistCount: Int,
         songCount: Int,
-        artworkProvider: AutoArtworkProvider? = null
+        artworkProvider: AutoArtworkProvider? = null,
+        context: Context? = null
     ): List<MediaItem> = listOf(
         browsableFolderItem(
             mediaId = CAT_FOLDERS,
-            title = "Folders",
-            subtitle = "$folderCount folders",
+            title = context?.getString(R.string.tab_folders) ?: "Folders",
+            subtitle = context?.getString(R.string.folder_count_fmt, folderCount) ?: "$folderCount folders",
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
             iconRes = R.drawable.ic_tab_folders,
             artworkProvider = artworkProvider
         ),
         browsableFolderItem(
             mediaId = CAT_ALBUMS,
-            title = "Albums",
-            subtitle = "$albumCount albums",
+            title = context?.getString(R.string.tab_albums) ?: "Albums",
+            subtitle = context?.getString(R.string.album_count_fmt, albumCount) ?: "$albumCount albums",
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS,
             iconRes = R.drawable.ic_cat_albums,
             artworkProvider = artworkProvider
         ),
         browsableFolderItem(
             mediaId = CAT_ARTISTS,
-            title = "Artists",
-            subtitle = "$artistCount artists",
+            title = context?.getString(R.string.tab_artists) ?: "Artists",
+            subtitle = context?.getString(R.string.artist_count_fmt, artistCount) ?: "$artistCount artists",
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS,
             iconRes = R.drawable.ic_cat_artists,
             artworkProvider = artworkProvider
         ),
         browsableFolderItem(
             mediaId = CAT_PLAYLISTS,
-            title = "Playlists",
-            subtitle = "$playlistCount playlists",
+            title = context?.getString(R.string.tab_playlists) ?: "Playlists",
+            subtitle = context?.getString(R.string.playlist_count_fmt, playlistCount) ?: "$playlistCount playlists",
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
             iconRes = R.drawable.ic_tab_playlists,
             artworkProvider = artworkProvider
         ),
         browsableFolderItem(
             mediaId = CAT_ALL_SONGS,
-            title = "All",
-            subtitle = "$songCount tracks",
+            title = context?.getString(R.string.tab_all) ?: "All",
+            subtitle = context?.getString(R.string.track_count_fmt, songCount) ?: "$songCount tracks",
             mediaType = MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS,
             iconRes = R.drawable.ic_tab_songs,
             artworkProvider = artworkProvider
@@ -292,7 +299,8 @@ object MediaBrowseTree {
         visibleSongs: List<Song>,
         favoriteSongIds: Set<Long> = emptySet(),
         artworkProvider: AutoArtworkProvider? = null,
-        resumeItem: MediaItem? = null
+        resumeItem: MediaItem? = null,
+        context: Context? = null
     ): List<MediaItem> {
         val visibleIds = visibleSongs.map { it.id }.toSet()
         val favCount = favoriteSongIds.count { it in visibleIds }
@@ -305,8 +313,8 @@ object MediaBrowseTree {
         items.add(
             browsableFolderItem(
                 mediaId = PREFIX_PLAYLIST + SMART_PLAYLIST_FAVORITES,
-                title = "Favor list",
-                subtitle = "$favCount tracks",
+                title = context?.getString(R.string.favor_list) ?: "Favor list",
+                subtitle = context?.getString(R.string.track_count_fmt, favCount) ?: "$favCount tracks",
                 mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST,
                 iconRes = R.drawable.ic_like_on,
                 artworkProvider = artworkProvider
@@ -319,7 +327,7 @@ object MediaBrowseTree {
                 browsableFolderItem(
                     mediaId = PREFIX_PLAYLIST + playlist.id,
                     title = playlist.name,
-                    subtitle = "$availableCount tracks",
+                    subtitle = context?.getString(R.string.track_count_fmt, availableCount) ?: "$availableCount tracks",
                     mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST,
                     iconRes = R.drawable.ic_tab_playlists,
                     artworkProvider = artworkProvider
@@ -330,8 +338,8 @@ object MediaBrowseTree {
         items.add(
             browsableFolderItem(
                 mediaId = PREFIX_PLAYLIST + SMART_PLAYLIST_RECENT,
-                title = "Recently Added",
-                subtitle = "${visibleSongs.size} tracks",
+                title = context?.getString(R.string.recently_added) ?: "Recently Added",
+                subtitle = context?.getString(R.string.track_count_fmt, visibleSongs.size) ?: "${visibleSongs.size} tracks",
                 mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST,
                 iconRes = R.drawable.ic_tab_playlists,
                 artworkProvider = artworkProvider
@@ -341,8 +349,8 @@ object MediaBrowseTree {
         items.add(
             browsableFolderItem(
                 mediaId = PREFIX_PLAYLIST + SMART_PLAYLIST_ALL,
-                title = "All Music",
-                subtitle = "${visibleSongs.size} tracks",
+                title = context?.getString(R.string.all_music) ?: "All Music",
+                subtitle = context?.getString(R.string.track_count_fmt, visibleSongs.size) ?: "${visibleSongs.size} tracks",
                 mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST,
                 iconRes = R.drawable.ic_tab_songs,
                 artworkProvider = artworkProvider
@@ -424,13 +432,48 @@ object MediaBrowseTree {
     fun equalizerItems(
         eqState: EqualizerState,
         discoState: DiscoState = DiscoState(),
-        artworkProvider: AutoArtworkProvider? = null
+        artworkProvider: AutoArtworkProvider? = null,
+        context: Context? = null,
+        autoVolumePercent: Int = 100
     ): List<MediaItem> {
         val items = mutableListOf<MediaItem>()
 
+        val autoVolTitle = if (autoVolumePercent >= 100) {
+            context?.getString(R.string.auto_volume_item_off) ?: "Auto Volume: 100% (Off)"
+        } else {
+            context?.getString(R.string.auto_volume_item_fmt, autoVolumePercent)
+                ?: "Auto Volume: $autoVolumePercent%"
+        }
+        val autoVolMeta = MediaMetadata.Builder()
+            .setTitle(autoVolTitle)
+            .setSubtitle(
+                context?.getString(R.string.auto_volume_cycle_hint)
+                    ?: "Tap to cycle (100% / 85% / 70% / 50% / 30%)"
+            )
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+        artworkProvider?.pngBytes(R.drawable.ic_tab_equalizer)?.let {
+            autoVolMeta.setArtworkData(it, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+        }
+        items.add(
+            MediaItem.Builder()
+                .setMediaId(AUTO_VOLUME_CYCLE_ID)
+                .setMediaMetadata(autoVolMeta.build())
+                .build()
+        )
+
+        val styleName = discoState.style.localizedName(context)
+        val intensityName = discoState.intensity.localizedName(context)
         val discoToggleMeta = MediaMetadata.Builder()
-            .setTitle(if (discoState.enabled) "Disco Effects: On" else "Disco Effects: Off")
-            .setSubtitle("${discoState.style.displayName} • ${discoState.intensity.displayName}")
+            .setTitle(
+                if (discoState.enabled) {
+                    context?.getString(R.string.disco_effects_on) ?: "Disco Effects: On"
+                } else {
+                    context?.getString(R.string.disco_effects_off) ?: "Disco Effects: Off"
+                }
+            )
+            .setSubtitle("$styleName • $intensityName")
             .setIsBrowsable(false)
             .setIsPlayable(true)
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -447,8 +490,14 @@ object MediaBrowseTree {
         )
 
         val discoStyleMeta = MediaMetadata.Builder()
-            .setTitle("Disco Style: ${discoState.style.displayName}")
-            .setSubtitle("Tap to switch visual style")
+            .setTitle(
+                context?.getString(R.string.disco_style_fmt, styleName)
+                    ?: "Disco Style: $styleName"
+            )
+            .setSubtitle(
+                context?.getString(R.string.disco_style_hint)
+                    ?: "Tap to switch visual style"
+            )
             .setIsBrowsable(false)
             .setIsPlayable(true)
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -463,8 +512,14 @@ object MediaBrowseTree {
         )
 
         val discoIntensityMeta = MediaMetadata.Builder()
-            .setTitle("Disco Intensity: ${discoState.intensity.displayName}")
-            .setSubtitle("Tap for Ambient (smooth) or Party")
+            .setTitle(
+                context?.getString(R.string.disco_intensity_fmt, intensityName)
+                    ?: "Disco Intensity: $intensityName"
+            )
+            .setSubtitle(
+                context?.getString(R.string.disco_intensity_hint)
+                    ?: "Tap for Ambient (smooth) or Party"
+            )
             .setIsBrowsable(false)
             .setIsPlayable(true)
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -481,8 +536,17 @@ object MediaBrowseTree {
         )
 
         val toggleMeta = MediaMetadata.Builder()
-            .setTitle(if (eqState.enabled) "Equalizer: On" else "Equalizer: Off")
-            .setSubtitle("Tap to toggle (${eqState.activePresetName})")
+            .setTitle(
+                if (eqState.enabled) {
+                    context?.getString(R.string.eq_on) ?: "Equalizer: On"
+                } else {
+                    context?.getString(R.string.eq_off) ?: "Equalizer: Off"
+                }
+            )
+            .setSubtitle(
+                context?.getString(R.string.eq_tap_to_toggle_fmt, eqState.activePresetName)
+                    ?: "Tap to toggle (${eqState.activePresetName})"
+            )
             .setIsBrowsable(false)
             .setIsPlayable(true)
             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -499,7 +563,13 @@ object MediaBrowseTree {
             val isActive = eqState.enabled && eqState.activePresetId == preset.id
             val presetMeta = MediaMetadata.Builder()
                 .setTitle(preset.name)
-                .setSubtitle(if (isActive) "Active" else "Tap to apply")
+                .setSubtitle(
+                    if (isActive) {
+                        context?.getString(R.string.eq_active) ?: "Active"
+                    } else {
+                        context?.getString(R.string.eq_tap_to_apply) ?: "Tap to apply"
+                    }
+                )
                 .setIsBrowsable(false)
                 .setIsPlayable(true)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
