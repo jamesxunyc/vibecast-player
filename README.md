@@ -9,7 +9,7 @@
 - **Local Music Library & File Management**
   - Browse by **Folders**, **Songs**, **Albums**, **Artists**, and **Playlists** (with a pinned **Favor list**).
   - Instant search across titles, artists, albums, folders, and filenames.
-  - Hide/restore folders from the library, Scoped Storage rename/delete with system consent flows, multi-select batch actions (play, queue, add to playlist, delete), and **Up Next** queue reordering/editing.
+  - Hide/restore folders from the library, **Skip Short Audio** (`0–300s` configurable duration filter via `⋮ → Skip Short Audio` with `Off / 10s / 15s / 30s / 60s` presets, exact-second input, slider, and live hidden-track count across both Phone & Android Auto), Scoped Storage rename/delete with system consent flows, multi-select batch actions (play, queue, add to playlist, delete), and **Up Next** queue reordering/editing.
   - Persistent favorites and custom user playlists backed by Room (`CarTuneDatabase`).
 
 - **Custom 10-Band DSP Equalizer**
@@ -23,6 +23,7 @@
   - **Library** tab mirrors phone groupings (**Folders**, **Albums**, **Artists**, **Playlists**, **All**); **Playlists** exposes **Resume**, **Favor list**, custom playlists, **Recently Added**, and **All Music**.
   - Deterministic playback controls ordered **`Repeat mode → EQ Selector → Like → Shuffle`**, ensuring the compact 3-button right-side dashboard card always displays **Repeat mode**, **EQ Selector**, and **Like** without shifting.
   - Distinct icons for Repeat Off/All/One, labeled EQ preset icons plus live artist/subtitle EQ status (`EqMetadataPlayer`), Like state, and Shuffle On/Off.
+  - **Android Auto Volume Scaling (`Auto Volume`):** Scales only VibeCast's ExoPlayer music volume (`10%–100%`, default `100%`) **only while connected to Android Auto** so navigation prompts stay louder relative to music, automatically restoring `100%` on phone/headphones. Configurable via Phone `⋮ → Auto Volume` (slider + `100% / 85% / 70% / 50% / 30%` presets) and Android Auto **EQ & Disco** tab (tap to cycle), localized in all 7 languages.
 
 - **Disco Effects (Phone + Android Auto)**
   - Zero-permission real-time beat & frequency-band detection (`AudioBeatAnalyzer`) tapped read-only from ExoPlayer PCM audio buffers (active even when EQ is off), with smooth synthetic tempo fallback when casting.
@@ -40,7 +41,7 @@
   - Follows the system language by default and includes an in-app **Language** picker (under the Phone overflow menu `⋮`) using AppCompat per-app locales (`locales_config.xml` + `AppLocalesMetadataHolderService`), with Android 13+ system Settings → App Languages support.
 
 - **App Branding & Icon**
-  - Version display (`v1.2`) in the app header (`BuildConfig.VERSION_NAME`), responsive edge-to-edge layouts across Library, Now Playing, and Equalizer, compact header overflow menu, gradient **VibeCast Player** adaptive launcher icon, and themed monochrome icon.
+  - Version display (`v1.2`) in the app header (`BuildConfig.VERSION_NAME`), responsive edge-to-edge layouts across Library, Now Playing, and Equalizer, compact `⋮` header overflow menu (showing active settings inline with accent-tinted icons instead of a red badge), gradient **VibeCast Player** adaptive launcher icon, and themed monochrome icon.
 
 ## Tech Stack
 
@@ -61,5 +62,15 @@ On Windows PowerShell:
 ```powershell
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
+
+### Signed Release Builds
+
+Create a gitignored `keystore.properties` in the project root pointing to your release keystore (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), then build the signed release APK:
+
+```powershell
+.\gradlew.bat assembleRelease
+```
+
+`app/build.gradle.kts` loads `keystore.properties` automatically when present (`keystore.properties`, `*.jks`, and `*.keystore` are gitignored).
 
 > **Android Auto Note:** Because the dedicated 30 FPS **VibeCast Disco** screen (`DiscoCarAppService`) uses `ACCESS_SURFACE` under `category.POI` for sideloaded in-car use, enable **Unknown sources** in Android Auto **Developer settings** on your phone to test both the sideloaded Media app and **VibeCast Disco** on your head unit or Desktop Head Unit (`desktop-head-unit.exe`).
