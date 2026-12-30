@@ -5,6 +5,7 @@
 
 ## Pending Changes
 
+- Added optional `keystore.properties`-based release signing configuration in `app/build.gradle.kts` (with `keystore.properties` gitignored alongside `*.jks`/`*.keystore`) to build signed release APKs.
 - Added **Android Auto Volume Scaling (`Auto Volume`)**: scales only VibeCast's ExoPlayer music volume to `Y%` (`10%–100%`, default `100%`) **only while connected to Android Auto** (detected via `CarConnection`, `UiModeManager`, and `connectedControllers`) so navigation prompts remain louder relative to music, automatically restoring `100%` on phone/headphones. Configurable via Phone `⋮ → Auto Volume` (linear slider + `100% / 85% / 70% / 50% / 30%` presets) and Android Auto **EQ & Disco** tab (`100% / 85% / 70% / 50% / 30%` cycle), localized in all 7 languages.
 - Removed the red numbered badge from the `⋮` overflow icon in `LibraryScreen` (which looked like an unread notification when **Auto Volume**, **Skip Short Audio**, or hidden folders were active); active settings now remain clearly indicated inline inside the menu with accent-tinted icons and their current values.
 - Added configurable **Skip Short Audio** duration filter (`minDurationSec`, `0–300s`, persisted in DataStore) to automatically hide sound effects/short clips shorter than `X` seconds across both Phone library/folders and Android Auto, accessible via `⋮ → Skip Short Audio` with quick presets (`Off`, `10s`, `15s`, `30s`, `60s`), exact-second input, slider, live hidden-track count, and translations in all 7 languages.
